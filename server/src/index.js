@@ -19,12 +19,15 @@ const KST_OFFSET_MS = 9 * 3600_000;
 const SPECIAL_DURATION_MS = 30 * 60_000;
 const SPECIAL_ACTIVATION_MS = 24 * 3600_000;
 const GRANT_MAX_DAYS = 31; // 관리자 출입권한 부여 한 번에 만들 수 있는 최대 일수
-const PRIVACY_CONSENT_VERSION = '2026-11-06'; // 가입 화면의 개인정보 수집·이용 동의 안내문 버전. 안내문을 고치면 함께 바꾼다.
+// 계정은 관리자가 수기 신청서·개인정보 동의서를 받은 뒤 직접 등록한다. 동의는 종이로 받고, 서버에는 받았다는 표시만 남긴다.
+const PAPER_CONSENT = 'paper';
+// 온라인 가입·학부(과)를 없애면서 쓰지 않게 된 설정. 예전 관리자 앱이 보내도 오류 없이 무시한다.
+const RETIRED_SETTINGS = new Set(['registration_open', 'require_user_approval', 'departments']);
 const REMOTE_OPEN_TTL_MS = 20_000; // 원격 열기 명령은 이 안에 보드가 가져가야 실행된다
 const COMMAND_WAIT_MAX_MS = 25_000; // 보드 롱 폴링 최대 대기 (펌웨어 HTTP 제한 시간보다 짧게)
 const COMMAND_CHECK_MS = 1_000; // 롱 폴링 중 새 명령 확인 주기
 const LIVE_CONNECT_WAIT_MS = 60_000; // 실시간 보기 요청 뒤 단말이 WebSocket으로 붙을 수 있는 시간
-// 가입 정보만 있는 계정에 한해 학번을 해제한다. 신청·승인·출입·마스터 발급 이력은 보존한다.
+// 이용 이력이 없는 계정만 지워 아이디를 해제한다. 신청·승인·출입·마스터 발급 이력은 보존한다.
 const USER_NO_HISTORY = `NOT EXISTS (SELECT 1 FROM reservations WHERE user_id = users.id OR decided_by = users.id)
   AND NOT EXISTS (SELECT 1 FROM access_logs WHERE user_id = users.id)
   AND NOT EXISTS (SELECT 1 FROM master_keys WHERE created_by = users.id)
@@ -124,30 +127,6 @@ function closedDays(s) {
 }
 
 // ---------- 운영 설정 (관리자 화면에서 변경) ----------
-// 학부(과) 드롭다운 목록. 한 줄에 '학부: 전공, 전공' (전공이 없으면 '학부'만)
-const DEFAULT_DEPARTMENTS = `기계공학부: 기계시스템전공, 기계설비전공, 스마트해양수송시스템전공
-전기전자공학부: 전기전공, 스마트전자전공, 반도체응용전공
-화학공학과
-융합안전공학과
-조선해양시스템공학과
-반도체공학과
-글로벌비즈니스학과
-국제학부
-미래모빌리티제조학과
-바이오화학생산기술학과`;
-function parseDepartments(text) {
-  return String(text || '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const [school, rest = ''] = line.split(/[:：]/);
-      const majors = rest.split(/[,，]/).map((x) => x.trim()).filter(Boolean);
-      const name = school.trim();
-      return { school: name, options: majors.length ? majors.map((mj) => `${name} ${mj}`) : [name], majors };
-    });
-}
-
 const SETTING_DEFS = {
   site_name: { type: 'str', max: 30, def: () => '3D 스마트 창작실' },
   intro: { type: 'str', max: 300, def: () => '다양한 3D 프린터로 상상 속 아이디어를 실제 형상으로 만들 수 있는 공간입니다. 수업에서 배운 것을 활용해 더 나은 미래의 모습을 만들어 보세요.' },
@@ -157,9 +136,6 @@ const SETTING_DEFS = {
   manual_url: { type: 'str', max: 300, def: () => 'https://drive.google.com/file/d/1307Ac6LOjH0T_fboYQe4uepAe5MfJSyx/view?usp=sharing' },
   feedback_url: { type: 'str', max: 300, def: () => 'https://docs.google.com/forms/d/e/1FAIpQLSc1q96Q9BOxN9XxtQuu0qSdLgfmXZokfb1Ggsf7oR15xQHcpQ/viewform' },
   notice: { type: 'str', max: 300, def: () => '' },
-  registration_open: { type: 'bool', def: () => true },
-  require_user_approval: { type: 'bool', def: (env) => env.REQUIRE_USER_APPROVAL === 'true' }, // 기본: 가입 즉시 사용
-  departments: { type: 'str', max: 2000, def: () => DEFAULT_DEPARTMENTS },
   reservations_open: { type: 'bool', def: () => true },
   max_days_ahead: { type: 'int', min: 1, max: 90, def: () => 30 },
   lockdown: { type: 'bool', def: () => false },
@@ -217,7 +193,6 @@ function publicInfo(s) {
     location: s.location,
     contact: s.contact,
     rules: s.rules.split('\n').map((x) => x.trim()).filter(Boolean),
-    departments: parseDepartments(s.departments),
     cautions: s.cautions.split('\n').map((x) => x.trim()).filter(Boolean),
     printer_specs: PRINTER_SPECS,
     closed_days: closedDays(s),
@@ -228,16 +203,13 @@ function publicInfo(s) {
     print_close_hour: s.print_close_hour,
     reservations_open: s.reservations_open,
     max_days_ahead: s.max_days_ahead,
-    registration_open: s.registration_open,
-    require_user_approval: s.require_user_approval,
     printer_types: PRINTER_TYPES,
     printers: PRINTERS.map((p) => ({ ...p, down: down.has(p.id) })),
   };
 }
 
-// 신청 목록에서는 큰 서명 이미지를 빼고 보낸다
 const RES_COLS = `r.id, r.user_id, r.room_id, r.start_at, r.end_at, r.purpose, r.status, r.decided_by, r.decided_at,
-  r.reject_reason, r.created_at, r.printer_type, r.advisor_name, r.phone, r.department, r.granted_by, (r.advisor_sig IS NOT NULL) AS has_sig`;
+  r.reject_reason, r.created_at, r.printer_type, r.granted_by`;
 
 const kstHour = (ms) => new Date(ms + KST_OFFSET_MS).getUTCHours() + new Date(ms + KST_OFFSET_MS).getUTCMinutes() / 60;
 const kstDay = (ms) => new Date(ms + KST_OFFSET_MS).toISOString().slice(0, 10);
@@ -247,6 +219,25 @@ async function makeSession(env, uid, version) {
   const exp = Date.now() + SESSION_DAYS * 86400_000;
   const payload = `${uid}.${exp}.${version}`;
   return `${payload}.${await hmac(env.SESSION_SECRET, payload)}`;
+}
+
+// 계정 만들기 (첫 관리자, 관리자의 사용자 등록 공용). 아이디·이름·비밀번호 외의 개인정보는 받지 않는다.
+async function createUser(env, { student_no, name, password, role }) {
+  const sno = String(student_no || '').trim(), nm = String(name || '').trim();
+  if (!/^[0-9A-Za-z]{4,20}$/.test(sno)) throw new HttpError(400, '아이디는 영문/숫자 4~20자입니다.');
+  if (!nm || nm.length > 30) throw new HttpError(400, '이름은 1~30자로 적어 주세요.');
+  if (typeof password !== 'string' || password.length < 8 || password.length > 128) throw new HttpError(400, '비밀번호는 8~128자여야 합니다.');
+  const salt = randomHex(16), now = Date.now();
+  try {
+    const r = await env.DB.prepare(
+      `INSERT INTO users (student_no, name, pw_hash, pw_salt, role, status, created_at, privacy_consent_at, privacy_consent_version)
+       VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+    ).bind(sno, nm, await hashPassword(password, salt), salt, role, now, now, PAPER_CONSENT).run();
+    return r.meta.last_row_id;
+  } catch (e) {
+    if (/UNIQUE constraint failed.*student_no/i.test(String(e))) throw new HttpError(409, '이미 사용 중인 아이디입니다.');
+    throw e;
+  }
 }
 
 async function adminExists(env) {
@@ -264,7 +255,7 @@ async function currentUser(req, env) {
   const sig = parts.at(-1);
   if (!/^[1-9]\d*$/.test(uid) || !/^\d+$/.test(exp) || !/^\d+$/.test(version) || Number(exp) <= Date.now()) return null;
   if (!safeEqual(sig, await hmac(env.SESSION_SECRET, parts.slice(0, -1).join('.')))) return null;
-  const user = await env.DB.prepare('SELECT id, student_no, name, role, status, phone, department, session_version FROM users WHERE id = ?')
+  const user = await env.DB.prepare('SELECT id, student_no, name, role, status, session_version FROM users WHERE id = ?')
     .bind(Number(uid))
     .first();
   if (!user || user.status !== 'active' || user.session_version !== Number(version)) return null;
@@ -386,50 +377,24 @@ async function route(req, env, url) {
   }
 
   // ===== 인증 =====
+  // 온라인 가입은 받지 않는다. 관리자가 아직 한 명도 없을 때 비밀값 ADMIN_SETUP_CODE로 첫 관리자만 만든다.
+  // 일반 사용자는 관리자가 수기 신청서를 받은 뒤 /api/admin/users 로 등록한다.
   if (path === '/api/auth/register' && method === 'POST') {
-    const { student_no, name, password, setup_code, privacy_consent } = await body(req);
-    const s = await getSettings(env);
-    // 첫 관리자 만들기: 비밀값 ADMIN_SETUP_CODE를 가입 화면의 "관리자 코드"에 넣으면 바로 관리자가 된다
+    const { student_no, name, password, setup_code } = await body(req);
     const isAdmin = !!(env.ADMIN_SETUP_CODE && setup_code && safeEqual(String(setup_code), env.ADMIN_SETUP_CODE));
-    if (setup_code && !isAdmin) throw new HttpError(403, '관리자 코드가 올바르지 않습니다.');
-    // 관리자 코드는 첫 관리자를 만들 때만 쓴다. 그 뒤로는 기존 관리자가 사용자 메뉴에서 지정한다.
-    if (isAdmin && (await adminExists(env)))
-      throw new HttpError(403, '관리자 계정이 이미 있습니다. 기존 관리자에게 관리자 지정을 요청하세요.');
-    if (!s.registration_open && !isAdmin) throw new HttpError(403, '지금은 가입을 받지 않습니다.');
-    if (!/^[0-9A-Za-z]{4,20}$/.test(student_no || '')) throw new HttpError(400, '학번은 영문/숫자 4~20자입니다.');
-    if (!name || String(name).trim().length > 30) throw new HttpError(400, '이름을 확인해 주세요.');
-    if (!password || password.length < 8) throw new HttpError(400, '비밀번호는 8자 이상이어야 합니다.');
-    // 개인정보 수집·이용 동의는 필수다. 화면 체크를 건너뛴 요청도 여기서 막는다.
-    if (privacy_consent !== true) throw new HttpError(400, '개인정보 수집·이용에 동의해야 가입할 수 있습니다.');
-    const salt = randomHex(16), now = Date.now();
-    const status = isAdmin || !s.require_user_approval ? 'active' : 'pending';
-    try {
-      await env.DB.prepare(
-        `INSERT INTO users (student_no, name, pw_hash, pw_salt, role, status, created_at, privacy_consent_at, privacy_consent_version)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-        .bind(student_no, String(name).trim(), await hashPassword(password, salt), salt, isAdmin ? 'admin' : 'student',
-          status, now, now, PRIVACY_CONSENT_VERSION)
-        .run();
-    } catch (e) {
-      if (/UNIQUE constraint failed.*student_no/i.test(String(e))) throw new HttpError(409, '이미 가입된 학번입니다.');
-      throw e;
-    }
-    await env.DB.prepare('DELETE FROM signup_rejections WHERE student_no = ?').bind(student_no).run();
-    return json({ ok: true, status, role: isAdmin ? 'admin' : 'student' });
+    if (!setup_code) throw new HttpError(403, '온라인 가입은 받지 않습니다. 실습실 관리자에게 수기 신청서를 내 주세요.');
+    if (!isAdmin) throw new HttpError(403, '관리자 코드가 올바르지 않습니다.');
+    if (await adminExists(env))
+      throw new HttpError(403, '관리자 계정이 이미 있습니다. 기존 관리자에게 계정 등록을 요청하세요.');
+    await createUser(env, { student_no, name, password, role: 'admin' });
+    return json({ ok: true, status: 'active', role: 'admin' });
   }
 
   if (path === '/api/auth/login' && method === 'POST') {
     const { student_no, password } = await body(req);
     const u = await env.DB.prepare('SELECT * FROM users WHERE student_no = ?').bind(student_no || '').first();
-    if (!u) {
-      const rejected = await env.DB.prepare('SELECT * FROM signup_rejections WHERE student_no = ? AND rejected_at > ?')
-        .bind(student_no || '', Date.now() - 30 * 86400_000).first();
-      if (rejected && safeEqual(rejected.pw_hash, await hashPassword(password || '', rejected.pw_salt)))
-        throw new HttpError(403, '가입 신청이 반려되었습니다.' + (rejected.reason ? ` 관리자 멘트: ${rejected.reason}` : '') + ' 정보를 확인한 뒤 다시 가입해 주세요.');
-    }
     if (!u || !safeEqual(u.pw_hash, await hashPassword(password || '', u.pw_salt)))
-      throw new HttpError(401, '학번 또는 비밀번호가 틀렸습니다.');
+      throw new HttpError(401, '아이디 또는 비밀번호가 틀렸습니다.');
     if (u.status === 'pending') throw new HttpError(403, '관리자의 가입 승인을 기다리는 중입니다.');
     if (u.status !== 'active') throw new HttpError(403, '사용이 정지된 계정입니다. 관리자에게 문의하세요.');
     const sid = await makeSession(env, u.id, u.session_version);
@@ -527,7 +492,7 @@ async function route(req, env, url) {
   if (path === '/api/reservations' && method === 'POST') {
     const s = await getSettings(env);
     if (!s.reservations_open) throw new HttpError(403, '지금은 이용 신청을 받지 않습니다.');
-    const { room_id, start_at, end_at, purpose, printer_type, advisor_name, advisor_sig, phone, department } = await body(req);
+    const { room_id, start_at, end_at, purpose, printer_type } = await body(req);
     const start = Number(start_at);
     const end = Number(end_at);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
@@ -536,13 +501,6 @@ async function route(req, env, url) {
     if (start - Date.now() > s.max_days_ahead * 86400_000)
       throw new HttpError(400, `${s.max_days_ahead}일 이내로만 신청할 수 있습니다.`);
     if (!String(purpose || '').trim()) throw new HttpError(400, '사용 목적을 적어 주세요.');
-    const dept = String(department || '').trim().slice(0, 40);
-    if (!dept) throw new HttpError(400, '학부(과)를 골라 주세요.');
-    if (!parseDepartments(s.departments).some((g) => g.options.includes(dept)))
-      throw new HttpError(400, '학부(과)를 목록에서 골라 주세요.');
-    const tel = String(phone || '').replace(/[^0-9]/g, '');
-    if (!/^0\d{8,10}$/.test(tel)) throw new HttpError(400, '전화번호를 확인해 주세요. 예: 010-1234-5678');
-    const telFmt = tel.length === 11 ? `${tel.slice(0, 3)}-${tel.slice(3, 7)}-${tel.slice(7)}` : tel.length === 10 && tel.startsWith('02') ? `02-${tel.slice(2, 6)}-${tel.slice(6)}` : tel.length === 10 ? `${tel.slice(0, 3)}-${tel.slice(3, 6)}-${tel.slice(6)}` : tel;
     // 공휴일, 휴관일, 주말
     const day = kstDay(start);
     const closed = closedDays(s)[day];
@@ -558,11 +516,6 @@ async function route(req, env, url) {
     const down = new Set(s.printer_down);
     if (!PRINTERS.some((p) => p.type === printer_type && !down.has(p.id)))
       throw new HttpError(409, `${PRINTER_TYPES[printer_type]} 장비가 모두 점검 중입니다.`);
-    const advisor = String(advisor_name || '').trim().slice(0, 30);
-    if (!advisor) throw new HttpError(400, '지도교수 성명을 적어 주세요.');
-    if (typeof advisor_sig !== 'string' || !advisor_sig.startsWith('data:image/png;base64,') || advisor_sig.length < 200)
-      throw new HttpError(400, '지도교수 서명을 받아 주세요.');
-    if (advisor_sig.length > 150_000) throw new HttpError(400, '서명 이미지가 너무 큽니다. 지우고 다시 서명해 주세요.');
     const room = await env.DB.prepare('SELECT * FROM rooms WHERE id = ? AND enabled = 1').bind(id(room_id)).first();
     if (!room) throw new HttpError(404, '신청할 수 있는 실습실이 아닙니다.');
     const dup = await env.DB.prepare(
@@ -576,15 +529,12 @@ async function route(req, env, url) {
     const auto = await autoApproveDecision(env, room, user.id, start, end);
     const now = Date.now();
     const r = await env.DB.prepare(
-      `INSERT INTO reservations (user_id, room_id, start_at, end_at, purpose, status, decided_at, created_at,
-         printer_type, advisor_name, advisor_sig, phone, department)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO reservations (user_id, room_id, start_at, end_at, purpose, status, decided_at, created_at, printer_type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(user.id, room.id, start, end, String(purpose).trim().slice(0, 200), auto.ok ? 'approved' : 'pending',
-        auto.ok ? now : null, now, printer_type, advisor, advisor_sig, telFmt, dept)
+        auto.ok ? now : null, now, printer_type)
       .run();
-    // 다음 신청 때 자동으로 채우도록 계정에 저장
-    await env.DB.prepare('UPDATE users SET phone = ?, department = ? WHERE id = ?').bind(telFmt, dept, user.id).run();
     return json({ ok: true, id: r.meta.last_row_id, status: auto.ok ? 'approved' : 'pending', note: auto.why || null });
   }
 
@@ -700,7 +650,7 @@ async function adminRoute(req, env, path, method, admin, url) {
   // --- 기능·운영 설정 ---
   if (path === '/api/admin/settings' && method === 'GET') return json({ settings: await getSettings(env) });
   if (path === '/api/admin/settings' && method === 'PATCH') {
-    const b = await body(req);
+    const b = Object.fromEntries(Object.entries(await body(req)).filter(([k]) => !RETIRED_SETTINGS.has(k)));
     const stmts = Object.entries(b).map(([k, v]) =>
       env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
         .bind(k, normalizeSetting(k, v)),
@@ -726,12 +676,6 @@ async function adminRoute(req, env, path, method, admin, url) {
     return json({ reservations: results });
   }
 
-  if ((m = path.match(/^\/api\/admin\/reservations\/(\d+)\/signature$/)) && method === 'GET') {
-    const r = await env.DB.prepare('SELECT advisor_name, advisor_sig FROM reservations WHERE id = ?').bind(id(m[1])).first();
-    if (!r || !r.advisor_sig) throw new HttpError(404, '서명이 없습니다.');
-    return json(r);
-  }
-
   if ((m = path.match(/^\/api\/admin\/reservations\/(\d+)\/(approve|reject)$/)) && method === 'POST') {
     const reason = adminComment(await req.json().catch(() => ({})));
     const status = m[2] === 'approve' ? 'approved' : 'rejected';
@@ -746,6 +690,14 @@ async function adminRoute(req, env, path, method, admin, url) {
   }
 
   // --- 사용자 ---
+  // 수기 신청서를 받은 사람을 관리자가 직접 등록한다. 학번·연락처 같은 개인정보는 받지 않는다.
+  if (path === '/api/admin/users' && method === 'POST') {
+    const b = await body(req);
+    if (b.paper_consent !== true) throw new HttpError(400, '수기 신청서와 개인정보 동의서를 받은 뒤 등록해 주세요.');
+    const created = await createUser(env, { student_no: b.student_no, name: b.name, password: b.password, role: 'student' });
+    return json({ ok: true, id: created });
+  }
+
   if (path === '/api/admin/users' && method === 'GET') {
     const status = url.searchParams.get('status') || 'pending';
     if (!['all', 'pending', 'active', 'blocked'].includes(status)) throw new HttpError(400, '사용자 상태를 확인해 주세요.');
@@ -760,7 +712,7 @@ async function adminRoute(req, env, path, method, admin, url) {
     const { total } = await env.DB.prepare(`SELECT COUNT(*) AS total FROM users ${filter}`).bind(...vals).first();
     const page_size = 50, pages = Math.max(1, Math.ceil(total / page_size)), page = Math.min(Number(rawPage), pages);
     const { results } = await env.DB.prepare(
-      `SELECT id, student_no, name, phone, department, role, status, created_at, privacy_consent_at,
+      `SELECT id, student_no, name, role, status, created_at, privacy_consent_at, privacy_consent_version,
        (role = 'student' AND status = 'blocked' AND ${USER_NO_HISTORY}) AS can_release
        FROM users ${filter} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
     )
@@ -831,19 +783,19 @@ async function adminRoute(req, env, path, method, admin, url) {
     if (!previous) throw new HttpError(404, '사용자를 찾을 수 없습니다.');
     const b = await body(req);
     const sets = [], vals = [];
-    for (const [field, max] of [['student_no', 20], ['name', 30], ['phone', 30], ['department', 80]]) {
+    for (const [field, max] of [['student_no', 20], ['name', 30]]) {
       if (!(field in b)) continue;
       if (typeof b[field] !== 'string') throw new HttpError(400, '입력한 정보를 확인해 주세요.');
       const value = b[field].trim();
       if (value.length > max || (field === 'name' && !value) || (field === 'student_no' && !/^[0-9A-Za-z]{4,20}$/.test(value)))
-        throw new HttpError(400, '학번은 영문/숫자 4~20자, 이름은 1~30자입니다. 연락처와 학부(과)의 길이도 확인해 주세요.');
+        throw new HttpError(400, '아이디는 영문/숫자 4~20자, 이름은 1~30자입니다.');
       sets.push(`${field} = ?`); vals.push(value);
     }
     if (!sets.length) throw new HttpError(400, '변경할 항목이 없습니다.');
     try {
       await env.DB.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, target).run();
     } catch (e) {
-      if (/UNIQUE constraint failed.*student_no/i.test(String(e))) throw new HttpError(409, '이미 사용 중인 학번입니다.');
+      if (/UNIQUE constraint failed.*student_no/i.test(String(e))) throw new HttpError(409, '이미 사용 중인 아이디입니다.');
       throw e;
     }
     return json({ ok: true });
@@ -854,20 +806,12 @@ async function adminRoute(req, env, path, method, admin, url) {
     if (target === admin.id && m[2] !== 'activate') throw new HttpError(400, '자기 계정의 권한이나 상태는 바꿀 수 없습니다.');
     const existing = await env.DB.prepare('SELECT status FROM users WHERE id = ?').bind(target).first();
     if (!existing) throw new HttpError(404, '사용자를 찾을 수 없습니다.');
-    // 예전 화면의 대기 계정 block 요청도 가입 반려로 처리한다.
+    // 승인 대기 계정의 반려·정지 요청은 계정 삭제로 처리한다 (반려 기록은 남기지 않는다).
     if (['reject', 'release'].includes(m[2]) || (m[2] === 'block' && existing.status === 'pending')) {
       const expectedStatus = m[2] === 'release' ? 'blocked' : 'pending';
       const remove = env.DB.prepare(`DELETE FROM users WHERE id = ? AND role = 'student'
         AND status = ? AND ${USER_NO_HISTORY}`).bind(target, expectedStatus);
-      let r;
-      if (expectedStatus === 'pending') {
-        const reason = adminComment(await req.json().catch(() => ({})));
-        const archive = env.DB.prepare(`INSERT INTO signup_rejections(student_no,pw_hash,pw_salt,reason,rejected_at)
-          SELECT student_no,pw_hash,pw_salt,?,? FROM users WHERE id = ? AND role = 'student' AND status = 'pending' AND ${USER_NO_HISTORY}
-          ON CONFLICT(student_no) DO UPDATE SET pw_hash=excluded.pw_hash,pw_salt=excluded.pw_salt,reason=excluded.reason,rejected_at=excluded.rejected_at`)
-          .bind(reason, now, target);
-        [, r] = await env.DB.batch([archive, remove]);
-      } else r = await remove.run();
+      const r = await remove.run();
       if (!r.meta.changes) throw new HttpError(409, '이용 이력이 있거나 상태가 바뀐 계정은 삭제할 수 없습니다. 목록을 새로 확인해 주세요.');
       return json({ ok: true, released: true });
     }

@@ -72,7 +72,7 @@ public class LogsScreen extends Screen {
         Spinner dev = Ui.spinner(a, dn, Math.max(0, did.indexOf(deviceId)));
         Ui.add(form, pair(Ui.field(a, "실습실", room), Ui.field(a, "단말", dev)), 10);
         EditText qq = Ui.input(a, q, "검색어 입력");
-        Ui.add(form, Ui.field(a, "이름·학번·마스터 QR 이름", qq), 10);
+        Ui.add(form, Ui.field(a, "이름·아이디·마스터 QR 이름", qq), 10);
         LinearLayout btns = Ui.hbox(a);
         btns.addView(Ui.smallButton(a, "조회", Ui.PRIMARY, v -> {
             if (!dates[0].isEmpty() && !dates[1].isEmpty() && dates[0].compareTo(dates[1]) > 0) { Ui.toast(a, "시작일은 종료일보다 늦을 수 없습니다."); return; }

@@ -266,7 +266,7 @@ static void guide_build(lv_obj_t *screen)
     ui_text(s_guide, "이용안내", &lab_font_40, 412, 48, 570, UI_INK);
     lv_obj_t *steps = ui_text(s_guide,
         "1. 왼쪽 QR을 휴대폰으로 스캔합니다.\n"
-        "2. 가입 후 실습실 이용을 신청합니다.\n"
+        "2. 관리자가 만든 계정으로 이용을 신청합니다.\n"
         "3. 승인된 출입증의 QR을 엽니다.\n"
         "4. QR을 보여 주거나 입력 코드로 출입합니다.",
         &lab_font_24, 412, 132, 570, UI_INK);

@@ -33,7 +33,7 @@ public class OverviewScreen extends Screen {
         LinearLayout r1 = Ui.hbox(a), r2 = Ui.hbox(a);
         r1.addView(stat(String.valueOf(o.optInt("pending_reservations")), null, "승인 대기 신청", o.optInt("pending_reservations") > 0, "requests"), weight());
         r1.addView(gap());
-        r1.addView(stat(String.valueOf(o.optInt("pending_users")), null, "가입 대기", o.optInt("pending_users") > 0, "users"), weight());
+        r1.addView(stat(String.valueOf(o.optInt("pending_users")), null, "승인 대기 계정", o.optInt("pending_users") > 0, "users"), weight());
         r2.addView(stat(String.valueOf(o.optInt("pending_special")), null, "특별 출입 대기", o.optInt("pending_special") > 0, "special"), weight());
         r2.addView(gap());
         r2.addView(stat(String.valueOf(o.optInt("active_now")), null, "지금 이용 중인 예약", false, null), weight());

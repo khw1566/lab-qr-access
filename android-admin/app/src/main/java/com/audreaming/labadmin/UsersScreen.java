@@ -44,12 +44,13 @@ public class UsersScreen extends Screen {
     private View build(JSONObject o) {
         page = o.optInt("page", 1);
         int pages = o.optInt("pages", 1);
-        LinearLayout root = page("사용자", "학번·이름으로 검색하고 계정 정보와 비밀번호를 관리합니다.");
-        Ui.add(root, segment(new String[][]{{"all", "전체"}, {"pending", "가입 대기"}, {"active", "사용 중"}, {"blocked", "정지"}}, filter,
+        LinearLayout root = page("사용자", "수기 신청서를 받은 사람을 등록하고, 아이디·이름으로 검색해 계정과 비밀번호를 관리합니다.");
+        Ui.add(root, Ui.wrapLeft(Ui.smallButton(a, "사용자 등록", Ui.PRIMARY, v -> addUser())), 4);
+        Ui.add(root, segment(new String[][]{{"all", "전체"}, {"active", "사용 중"}, {"blocked", "정지"}}, filter,
                 k -> { filter = k; page = 1; a.show("users"); }), 12);
 
         LinearLayout sc = Ui.card(a);
-        EditText q = Ui.input(a, draft, "학번 또는 이름의 일부 입력");
+        EditText q = Ui.input(a, draft, "아이디 또는 이름의 일부 입력");
         q.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         q.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) { }
@@ -58,7 +59,7 @@ public class UsersScreen extends Screen {
         });
         Runnable doSearch = () -> { search = draft.trim(); page = 1; a.show("users"); };
         q.setOnEditorActionListener((v, id, e) -> { doSearch.run(); return true; });
-        sc.addView(Ui.field(a, "학번·이름 검색", q));
+        sc.addView(Ui.field(a, "아이디·이름 검색", q));
         LinearLayout row = Ui.hbox(a);
         row.addView(Ui.smallButton(a, "검색", Ui.PRIMARY, v -> doSearch.run()));
         View sp = new View(a);
@@ -69,7 +70,7 @@ public class UsersScreen extends Screen {
         Ui.add(sc, row, 10);
         Ui.add(root, sc, 12);
         if ("blocked".equals(filter))
-            Ui.add(root, Ui.small(a, "이전에 반려한 가입 정보는 이용 이력이 없으면 삭제할 수 있습니다. 삭제하면 해당 학번으로 다시 가입할 수 있습니다."), 10);
+            Ui.add(root, Ui.small(a, "정지한 계정은 이용 이력이 없으면 삭제할 수 있습니다. 삭제하면 같은 아이디로 다시 등록할 수 있습니다."), 10);
 
         JSONArray users = o.optJSONArray("users");
         if (users == null || users.length() == 0) Ui.add(root, Ui.empty(a, "해당하는 사용자가 없습니다."), 12);
@@ -98,25 +99,25 @@ public class UsersScreen extends Screen {
         head.addView(nameLine(u.optString("name") + (self ? " (나)" : ""), u.optString("student_no")), new LinearLayout.LayoutParams(0, -2, 1));
         if ("admin".equals(role)) head.addView(Ui.pill(a, "관리자", Ui.MASTER_INK, Ui.MASTER));
         c.addView(head);
-        String dept = Fmt.str(u, "department"), phone = Fmt.str(u, "phone");
-        c.addView(Ui.small(a, (dept.isEmpty() ? "-" : dept) + " · " + (phone.isEmpty() ? "-" : phone)));
-        String st = "pending".equals(status) ? "가입 대기" : "active".equals(status) ? "사용 중" : "blocked".equals(status) ? "정지" : status;
+        String st = "pending".equals(status) ? "승인 대기" : "active".equals(status) ? "사용 중" : "blocked".equals(status) ? "정지" : status;
         long consent = Fmt.ms(u, "privacy_consent_at");
-        c.addView(Ui.small(a, st + " · " + Fmt.date(Fmt.ms(u, "created_at")) + " 가입 · " + (consent > 0 ? "개인정보 동의 " + Fmt.date(consent) : "개인정보 동의 기록 없음")));
+        String consentText = "paper".equals(u.optString("privacy_consent_version")) ? "수기 동의서 받음"
+                : consent > 0 ? "온라인 동의 " + Fmt.date(consent) : "동의 기록 없음";
+        c.addView(Ui.small(a, st + " · " + Fmt.date(Fmt.ms(u, "created_at")) + " 등록 · " + consentText));
 
         FlowLayout f = Ui.flow(a);
         f.addView(Ui.smallButton(a, "정보 수정", Ui.SECONDARY, v -> edit(u)));
         f.addView(Ui.smallButton(a, "비밀번호 변경", Ui.SECONDARY, v -> changePassword(u)));
         if ("active".equals(status)) f.addView(Ui.smallButton(a, "출입권한 부여", Ui.GOOD, v -> grant(u)));
         if (!"active".equals(status))
-            f.addView(Ui.smallButton(a, "pending".equals(status) ? "가입 승인" : "정지 해제", Ui.GOOD, v -> op(u, "activate")));
+            f.addView(Ui.smallButton(a, "pending".equals(status) ? "사용 승인" : "정지 해제", Ui.GOOD, v -> op(u, "activate")));
         if ("active".equals(status) && !self)
             f.addView("admin".equals(role) ? Ui.smallButton(a, "관리자 해제", Ui.SECONDARY, v -> op(u, "make-student"))
                     : Ui.smallButton(a, "관리자로 지정", Ui.SECONDARY, v -> op(u, "make-admin")));
         if (!"blocked".equals(status) && !self)
-            f.addView(Ui.smallButton(a, "pending".equals(status) ? "가입 반려" : "정지", Ui.SECONDARY, v -> op(u, "pending".equals(status) ? "reject" : "block")));
+            f.addView(Ui.smallButton(a, "pending".equals(status) ? "삭제" : "정지", Ui.SECONDARY, v -> op(u, "pending".equals(status) ? "reject" : "block")));
         if ((u.optInt("can_release") == 1 || u.optBoolean("can_release")) && !self)
-            f.addView(Ui.smallButton(a, "가입 정보 삭제", Ui.SECONDARY, v -> op(u, "release")));
+            f.addView(Ui.smallButton(a, "계정 삭제", Ui.SECONDARY, v -> op(u, "release")));
         Ui.add(c, f, 12);
         return c;
     }
@@ -125,14 +126,11 @@ public class UsersScreen extends Screen {
         int id = u.optInt("id");
         String who = u.optString("name") + " (" + u.optString("student_no") + ")";
         String path = "/api/admin/users/" + id + "/" + op;
-        String deleted = "가입 정보를 삭제했습니다. 해당 학번으로 다시 가입할 수 있습니다.";
+        String deleted = "계정을 삭제했습니다.";
         switch (op) {
             case "reject":
-                Ui.prompt(a, "가입을 반려할까요?", who + "의 가입 정보를 삭제합니다. 해당 학번으로 다시 가입할 수 있습니다. 신청자가 기존 비밀번호로 로그인하면 관리자 멘트를 확인할 수 있습니다.",
-                        "관리자 멘트 (선택, 200자 이내)", "", true, "반려", true, t -> act(() -> api.post(path, reasonBody(t)), deleted));
-                break;
             case "release":
-                Ui.confirm(a, "가입 정보를 삭제할까요?", who + "의 가입 정보를 삭제합니다. 해당 학번으로 다시 가입할 수 있습니다.", "삭제", true,
+                Ui.confirm(a, "계정을 삭제할까요?", who + " 계정을 삭제합니다. 같은 아이디로 다시 등록할 수 있습니다.", "삭제", true,
                         () -> act(() -> api.post(path, null), deleted));
                 break;
             case "block":
@@ -149,20 +147,44 @@ public class UsersScreen extends Screen {
     private void edit(JSONObject u) {
         LinearLayout l = dialogBox();
         EditText name = Ui.input(a, u.optString("name"), ""), sno = Ui.input(a, u.optString("student_no"), "");
-        EditText dept = Ui.input(a, Fmt.str(u, "department"), ""), phone = Ui.input(a, Fmt.str(u, "phone"), "");
-        phone.setInputType(InputType.TYPE_CLASS_PHONE);
         Ui.add(l, Ui.field(a, "이름", name), 0);
-        Ui.add(l, Ui.field(a, "학번", sno), 10);
-        Ui.add(l, Ui.field(a, "학부(과)", dept), 10);
-        Ui.add(l, Ui.field(a, "연락처", phone), 10);
+        Ui.add(l, Ui.field(a, "아이디", sno), 10);
         AlertDialog d = new AlertDialog.Builder(a).setTitle("사용자 정보 수정").setView(Ui.scroll(l))
                 .setNegativeButton("취소", null).setPositiveButton("저장", null).create();
         d.show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> Ui.async(a, () -> {
-            JSONObject b = new JSONObject().put("name", name.getText().toString().trim()).put("student_no", sno.getText().toString().trim())
-                    .put("department", dept.getText().toString().trim()).put("phone", phone.getText().toString().trim());
+            JSONObject b = new JSONObject().put("name", name.getText().toString().trim()).put("student_no", sno.getText().toString().trim());
             return api.patch("/api/admin/users/" + u.optInt("id"), b);
         }, r -> { d.dismiss(); Ui.toast(a, "저장했습니다."); a.dataChanged(); reload(); }));
+    }
+
+    /** 수기 신청서·개인정보 동의서를 받은 사람의 계정을 만든다. 아이디·이름·첫 비밀번호 외의 개인정보는 받지 않는다. */
+    private void addUser() {
+        LinearLayout l = dialogBox();
+        Ui.add(l, Ui.small(a, "수기 신청서와 개인정보 동의서를 받은 뒤 등록합니다. 학번, 연락처 같은 개인정보는 이곳에 적지 말고 종이 신청서로만 보관하세요."), 0);
+        EditText sno = Ui.input(a, "", "예: lab0123"), name = Ui.input(a, "", ""), pw = Ui.input(a, "", "");
+        CheckBox paper = Ui.check(a, "수기 신청서와 개인정보 동의서를 받았습니다.", false);
+        TextView err = Ui.text(a, "", 13, Ui.BAD);
+        err.setVisibility(View.GONE);
+        Ui.add(l, Ui.field(a, "아이디 (영문/숫자 4~20자)", sno), 12);
+        Ui.add(l, Ui.field(a, "이름 (화면 표시용, 별칭 가능)", name), 10);
+        Ui.add(l, Ui.field(a, "첫 비밀번호 (8~128자)", pw), 10);
+        Ui.add(l, paper, 8);
+        Ui.add(l, err, 4);
+        AlertDialog d = new AlertDialog.Builder(a).setTitle("사용자 등록").setView(Ui.scroll(l))
+                .setNegativeButton("취소", null).setPositiveButton("등록", null).create();
+        d.show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!paper.isChecked()) { err.setText("수기 신청서와 개인정보 동의서를 받은 뒤 등록해 주세요."); err.setVisibility(View.VISIBLE); return; }
+            Ui.async(a, () -> api.post("/api/admin/users", new JSONObject()
+                    .put("student_no", sno.getText().toString().trim()).put("name", name.getText().toString().trim())
+                    .put("password", pw.getText().toString()).put("paper_consent", true)), r -> {
+                d.dismiss();
+                Ui.toast(a, "사용자를 등록했습니다. 아이디와 첫 비밀번호를 본인에게 알려 주세요.");
+                a.dataChanged();
+                reload();
+            });
+        });
     }
 
     private void changePassword(JSONObject u) {

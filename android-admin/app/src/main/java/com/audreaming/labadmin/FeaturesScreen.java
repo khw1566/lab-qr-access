@@ -48,7 +48,7 @@ public class FeaturesScreen extends Screen {
         p2.addView(sw(s, "live_mic", "단말 소리 듣기", "실시간 보기 중 단말 마이크 소리를 들을 수 있습니다. 녹음·저장하지 않습니다. 켜기 전에 출입문에 안내문을 붙여 주세요.", true));
         root.addView(p2);
 
-        root.addView(Ui.groupTitle(a, "신청과 가입"));
+        root.addView(Ui.groupTitle(a, "이용 신청"));
         LinearLayout p3 = panel();
         p3.addView(sw(s, "reservations_open", "이용 신청 받기", "끄면 학생이 새 이용 신청을 할 수 없습니다. 이미 승인된 예약은 그대로입니다.", false));
         p3.addView(Ui.divider(a));
@@ -59,10 +59,6 @@ public class FeaturesScreen extends Screen {
         p3.addView(num(s, "print_open_hour", "출력 시작 시각 (시)", "이 시각부터 이용을 신청할 수 있습니다"));
         p3.addView(Ui.divider(a));
         p3.addView(num(s, "print_close_hour", "출력 종료 시각 (시)", "이 시각까지 이용이 끝나야 합니다"));
-        p3.addView(Ui.divider(a));
-        p3.addView(sw(s, "registration_open", "새 가입 받기", "끄면 가입 화면에서 새 계정을 만들 수 없습니다.", false));
-        p3.addView(Ui.divider(a));
-        p3.addView(sw(s, "require_user_approval", "가입 승인 필요", "켜면 관리자가 승인해야 새 계정으로 로그인할 수 있습니다.", false));
         root.addView(p3);
 
         root.addView(Ui.groupTitle(a, "화면"));
@@ -76,7 +72,6 @@ public class FeaturesScreen extends Screen {
         textField(p4, texts, s, "manual_url", "설명서 링크", "https:// 로 시작하는 주소만 표시됩니다.", 1);
         textField(p4, texts, s, "feedback_url", "건의사항 링크", null, 1);
         textField(p4, texts, s, "closed_dates", "휴관일", "공휴일 외에 신청을 막을 날짜를 한 줄에 하나씩 적습니다. 예: 2026-11-20 장비 점검", 3);
-        textField(p4, texts, s, "departments", "학부(과) 목록", "신청서 드롭다운에 나옵니다. 한 줄에 '학부: 전공, 전공' 형식으로 적습니다. 전공이 없으면 학부 이름만 적습니다.", 5);
         textField(p4, texts, s, "rules", "이용 규정", "한 줄에 하나씩 적습니다. 첫 화면에 번호를 붙여 보여 줍니다.", 4);
         textField(p4, texts, s, "cautions", "주의사항", "한 줄에 하나씩 적습니다.", 6);
         Ui.add(p4, Ui.small(a, "글자로 된 항목은 저장 버튼을 눌러야 반영됩니다."), 14);

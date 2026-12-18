@@ -469,35 +469,18 @@ dialog .row > .field.grow .input { width: 100%; min-width: 0; }
   </div>
   <div class="banner info" id="authNotice" hidden></div>
   <form class="panel stack" id="authForm" style="margin-top:14px" novalidate>
-    <div class="seg" role="group" aria-label="로그인 또는 가입">
+    <div class="seg" role="group" aria-label="로그인 또는 관리자 계정 만들기" id="authSeg" hidden>
       <button type="button" data-auth="login" aria-pressed="true">로그인</button>
-      <button type="button" data-auth="register" aria-pressed="false">가입하기</button>
+      <button type="button" data-auth="register" aria-pressed="false">관리자 계정 만들기</button>
     </div>
-    <label class="field"><span>학번</span><input class="input mono" id="sno" autocomplete="username" inputmode="text" placeholder="예: 20231234" required></label>
-    <label class="field" id="nameWrap" hidden><span>이름</span><input class="input" id="sname" autocomplete="name" placeholder="홍길동"></label>
+    <label class="field"><span>아이디</span><input class="input mono" id="sno" autocomplete="username" inputmode="text" placeholder="관리자에게 받은 아이디" required></label>
+    <label class="field" id="nameWrap" hidden><span>이름</span><input class="input" id="sname" autocomplete="off" placeholder="화면에 보일 이름"></label>
     <label class="field"><span>비밀번호</span><input class="input" id="spw" type="password" autocomplete="current-password" placeholder="8자 이상" required></label>
     <div id="adminCodeWrap" hidden>
-      <label class="field"><span>관리자 코드 (관리자 계정을 만들 때만)</span><input class="input mono" id="setupCode" autocomplete="off"></label>
-    </div>
-    <div class="consent" id="consentWrap" hidden>
-      <label class="check"><input type="checkbox" id="privacyConsent"><span><span class="req">[필수]</span> 개인정보 수집·이용에 동의합니다.</span></label>
-      <details>
-        <summary>내용 보기</summary>
-        <div class="terms">
-          <p>실습실 출입 관리를 위해 아래와 같이 개인정보를 수집·이용합니다. 내용을 읽고 동의 여부를 결정해 주세요.</p>
-          <table>
-            <tr><th>수집 항목</th><td>(가입 시) 학번, 이름, 비밀번호(암호화하여 저장)<br>(이용 신청 시) 학부(과), 연락처, 지도교수 이름 및 서명<br>(이용 중 자동 생성) 이용 신청·승인 내역, 출입 일시와 출입문 기록</td></tr>
-            <tr><th>수집·이용 목적</th><td>본인 확인, 실습실 이용 신청 접수와 승인, 출입 QR 발급과 출입 통제, 출입 기록 관리 및 안전·장비 사고 발생 시 확인, 이용 관련 연락과 알림</td></tr>
-            <tr><th>보유·이용 기간</th><td>졸업·수료 등으로 이용이 끝나거나 가입 정보 삭제를 요청할 때까지 보유하며, 그 뒤 지체 없이 파기합니다. 단, 출입 기록은 안전 관리를 위해 기록일로부터 1년간 보관한 뒤 파기합니다.</td></tr>
-          </table>
-          <p><b>동의를 거부할 권리 및 불이익</b><br>개인정보 수집·이용에 대한 동의를 거부할 수 있습니다. 다만 위 정보는 출입 관리에 꼭 필요하므로, 동의하지 않으면 가입과 실습실 이용 신청, 출입 QR 발급을 할 수 없습니다.</p>
-          <p>수집한 정보는 위 목적 외로 이용하거나 제3자에게 제공하지 않습니다. 열람·정정·삭제 요청은 실습실 관리자에게 하시면 됩니다.</p>
-        </div>
-      </details>
+      <label class="field"><span>관리자 코드 (첫 관리자 계정을 만들 때만)</span><input class="input mono" id="setupCode" autocomplete="off"></label>
     </div>
     <button class="btn block" id="authBtn" type="submit">로그인</button>
-    <button class="btn quiet sm" id="adminCodeToggle" type="button" hidden>관리자 계정 만들기</button>
-    <p class="small muted" id="authHint" hidden>가입 후 관리자가 승인하면 로그인할 수 있습니다.</p>
+    <p class="small muted" id="authHint">온라인 가입은 받지 않습니다. 실습실 관리자에게 수기 신청서를 내면 관리자가 계정을 만들어 아이디와 첫 비밀번호를 알려 드립니다.</p>
   </form>
 </section>
 
@@ -522,7 +505,7 @@ dialog .row > .field.grow .input { width: 100%; min-width: 0; }
     <div class="panel"><h3 class="panel-head">이용 규정</h3><ol class="rules" id="rulesList"></ol></div>
     <div class="panel"><h3 class="panel-head">이용 절차</h3>
       <div class="steps">
-        <div><b>1. 이용 신청</b><span>날짜, 시간, 장비를 고르고 지도교수 서명을 받아 신청합니다.</span></div>
+        <div><b>1. 이용 신청</b><span>날짜, 시간, 장비를 골라 신청합니다. 지도교수 확인은 수기 신청서로 받습니다.</span></div>
         <div><b>2. 승인</b><span>관리자가 승인하면 출입증 화면에 QR이 열립니다.</span></div>
         <div><b>3. QR로 출입</b><span>이용 시작 전부터 출입문 카메라에 QR을 비추면 문이 열립니다.</span></div>
       </div>
@@ -566,16 +549,6 @@ dialog .row > .field.grow .input { width: 100%; min-width: 0; }
         </div>
         <div class="field"><span>사용 장비</span><div class="choice" id="ptChoice" role="group" aria-label="사용 장비"></div></div>
         <label class="field"><span>사용 목적</span><textarea class="input" id="purpose" maxlength="200" placeholder="예: 캡스톤 프로젝트 부품 시제품 출력"></textarea></label>
-        <div class="two">
-          <label class="field"><span>학부(과)</span><select class="input" id="dept"></select></label>
-          <label class="field"><span>전화번호</span><input class="input mono" id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="13" placeholder="010-1234-5678"></label>
-        </div>
-        <p class="small muted" style="margin-top:-8px">학부(과)와 전화번호는 계정에 저장되어 다음 신청 때 자동으로 채워집니다.</p>
-        <label class="field"><span>지도교수 성명</span><input class="input" id="advisor" maxlength="30" placeholder="예: 김OO 교수"></label>
-        <div class="field"><span>지도교수 서명</span>
-          <div class="sig-wrap"><canvas id="sigPad" aria-label="지도교수 서명란"></canvas><div class="line"></div><div class="ph" id="sigPh">지도교수님께 이곳에 직접 서명을 받아 주세요</div>
-            <button class="btn sm clear" type="button" id="sigClear">지우기</button></div>
-        </div>
         <div class="rule" id="roomRule"></div>
         <button class="btn block" id="reqBtn" type="submit">신청하기</button>
       </form>
@@ -657,16 +630,6 @@ dialog .row > .field.grow .input { width: 100%; min-width: 0; }
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-// 학부(과) 드롭다운: 서버 설정(departments)을 학부별 묶음으로 보여 주고, 저장된 값을 미리 고름
-function fillDepts() {
-  const sel = $('#dept'); if (!sel) return;
-  const keep = sel.value || (me && me.department) || '';
-  const groups = (info && info.departments) || [];
-  sel.innerHTML = '<option value="">학부(과) 선택</option>' + groups.map((g) => g.majors.length
-    ? `<optgroup label="${esc(g.school)}">${g.options.map((o, i) => `<option value="${esc(o)}">${esc(g.majors[i])}</option>`).join('')}</optgroup>`
-    : `<option value="${esc(g.options[0])}">${esc(g.school)}</option>`).join('');
-  if (groups.some((g) => g.options.includes(keep))) sel.value = keep;
-}
 const STATUS = { approved:'승인', pending:'승인 대기', rejected:'반려', cancelled:'취소' };
 const REASON = {
   invalid_token:'잘못된 QR', expired_token:'만료된 QR', token_reused:'이미 사용한 QR', no_reservation:'없는 신청',
@@ -830,29 +793,27 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !$(
 
 // ---------- 로그인 / 가입 ----------
 let authMode = 'login', config = {};
+// 일반 사용자는 관리자가 직접 등록한다. 가입 탭은 관리자가 아직 한 명도 없을 때 첫 관리자를 만드는 용도로만 보인다.
 function setAuthMode(mode) {
-  authMode = mode;
-  $$('[data-auth]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.auth === mode)));
-  const reg = mode === 'register';
-  $('#nameWrap').hidden = !reg; $('#consentWrap').hidden = !reg; $('#adminCodeToggle').hidden = !(reg && config && config.admin_setup_open);
-  if (!reg) $('#adminCodeWrap').hidden = true;
-  $('#authHint').hidden = !(reg && config.require_user_approval);
-  $('#authBtn').textContent = reg ? '가입하기' : '로그인';
+  const setupOpen = !!(config && config.admin_setup_open);
+  authMode = setupOpen ? mode : 'login';
+  $('#authSeg').hidden = !setupOpen;
+  $$('[data-auth]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.auth === authMode)));
+  const reg = authMode === 'register';
+  $('#nameWrap').hidden = !reg; $('#adminCodeWrap').hidden = !reg; $('#authHint').hidden = reg;
+  $('#authBtn').textContent = reg ? '관리자 계정 만들기' : '로그인';
   $('#spw').autocomplete = reg ? 'new-password' : 'current-password';
 }
 $$('[data-auth]').forEach((b) => b.onclick = () => setAuthMode(b.dataset.auth));
-$('#adminCodeToggle').onclick = () => { $('#adminCodeWrap').hidden = false; $('#adminCodeToggle').hidden = true; $('#setupCode').focus(); };
 $('#authForm').onsubmit = async (e) => {
   e.preventDefault();
   const student_no = $('#sno').value.trim(), password = $('#spw').value;
   const btn = $('#authBtn'); btn.disabled = true;
   try {
     if (authMode === 'register') {
-      const setup_code = $('#adminCodeWrap').hidden ? undefined : $('#setupCode').value.trim() || undefined;
-      const privacy_consent = $('#privacyConsent').checked;
-      if (!privacy_consent) { toast('개인정보 수집·이용에 동의해야 가입할 수 있습니다.'); $('#privacyConsent').focus(); return; }
-      const r = await api('/api/auth/register', { method: 'POST', body: { student_no, name: $('#sname').value.trim(), password, setup_code, privacy_consent } });
-      if (r.status === 'pending') { toast('가입 신청을 보냈습니다. 관리자 승인 후 로그인할 수 있습니다.'); setAuthMode('login'); return; }
+      const setup_code = $('#setupCode').value.trim();
+      if (!setup_code) { toast('관리자 코드를 입력해 주세요.'); $('#setupCode').focus(); return; }
+      await api('/api/auth/register', { method: 'POST', body: { student_no, name: $('#sname').value.trim(), password, setup_code } });
     }
     await api('/api/auth/login', { method: 'POST', body: { student_no, password } });
     $('#spw').value = '';
@@ -1157,18 +1118,10 @@ function initRequestForm() {
   }
   const base = kd(pickedDay || dayStartKst(0)); calY = base.getUTCFullYear(); calM = base.getUTCMonth();
   renderCal();
-  fillDepts();
-  if (!$('#phone').value && me.phone) $('#phone').value = me.phone;
   fillTimes();
   renderRule();
   renderPrinterChoice();
-  requestAnimationFrame(sizePad);
 }
-// 전화번호 자동 하이픈
-$('#phone').addEventListener('input', (e) => {
-  const d = e.target.value.replace(/\D/g, '').slice(0, 11);
-  e.target.value = d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : d.length < 11 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
-});
 let pickedType = 'replicator';
 function renderPrinterChoice() {
   const ps = info.printers;
@@ -1177,24 +1130,6 @@ function renderPrinterChoice() {
     return `<button type="button" data-pt="${t}" aria-pressed="${t === pickedType}" ${up ? '' : 'disabled'}><b>${PT[t]}</b><span>${up ? `${up}/${all}대 사용 가능` : '모두 점검 중'} · ${esc(info.printer_specs[t].volume)}</span></button>`;
   }).join('');
   $$('[data-pt]').forEach((b) => b.onclick = () => { pickedType = b.dataset.pt; $$('[data-pt]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
-}
-// 지도교수 서명란
-const sig = $('#sigPad'); let sigDirty = false, sigDraw = false;
-function sizePad() {
-  const r = sig.getBoundingClientRect(); if (!r.width) return;
-  const d = window.devicePixelRatio || 1; sig.width = Math.round(r.width * d); sig.height = Math.round(r.height * d);
-  const g = sig.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111';
-  sigDirty = false; $('#sigPh').hidden = false;
-}
-const sigPt = (e) => { const r = sig.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-sig.addEventListener('pointerdown', (e) => { sig.setPointerCapture(e.pointerId); sigDraw = true; const g = sig.getContext('2d'); g.beginPath(); g.moveTo(...sigPt(e)); g.lineTo(...sigPt(e)); g.stroke(); sigDirty = true; $('#sigPh').hidden = true; });
-sig.addEventListener('pointermove', (e) => { if (!sigDraw) return; const g = sig.getContext('2d'); g.lineTo(...sigPt(e)); g.stroke(); });
-['pointerup', 'pointercancel'].forEach((t) => sig.addEventListener(t, () => { sigDraw = false; }));
-$('#sigClear').onclick = sizePad;
-window.addEventListener('resize', () => { if (!$('#s-new').hidden && !sigDirty) sizePad(); });
-function sigData() {
-  const w = 600, h = Math.round(w * sig.height / sig.width), c = document.createElement('canvas'); c.width = w; c.height = h;
-  c.getContext('2d').drawImage(sig, 0, 0, w, h); return c.toDataURL('image/png');
 }
 function fillTimes() {
   const now = Date.now() + skew, opts = [];
@@ -1228,20 +1163,14 @@ $('#reqForm').onsubmit = async (e) => {
   e.preventDefault();
   if ($('#startT').value === '') return toast('신청할 수 있는 시간이 없습니다. 다른 날짜를 골라 주세요.');
   const start_at = pickedDay + Number($('#startT').value) * 60000, end_at = pickedDay + Number($('#endT').value) * 60000;
-  const purpose = $('#purpose').value.trim(), advisor_name = $('#advisor').value.trim();
+  const purpose = $('#purpose').value.trim();
   if (!purpose) { $('#purpose').focus(); return toast('사용 목적을 적어 주세요.'); }
-  const department = $('#dept').value.trim(), phone = $('#phone').value.trim();
   if (!pickedDay) return toast('날짜를 골라 주세요.');
-  if (!department) { $('#dept').focus(); return toast('학부(과)를 골라 주세요.'); }
-  if (phone.replace(/\D/g, '').length < 9) { $('#phone').focus(); return toast('전화번호를 확인해 주세요.'); }
-  if (!advisor_name) { $('#advisor').focus(); return toast('지도교수 성명을 적어 주세요.'); }
-  if (!sigDirty) return toast('지도교수 서명을 받아 주세요.');
   const btn = $('#reqBtn'); btn.disabled = true;
   try {
-    const r = await api('/api/reservations', { method: 'POST', body: { room_id: Number($('#room').value), start_at, end_at, purpose, printer_type: pickedType, advisor_name, advisor_sig: sigData(), department, phone } });
-    me.department = department; me.phone = phone;
+    const r = await api('/api/reservations', { method: 'POST', body: { room_id: Number($('#room').value), start_at, end_at, purpose, printer_type: pickedType } });
     toast(r.status === 'approved' ? '자동 승인되었습니다. 출입증에서 확인하세요.' : '신청했습니다. 관리자 승인을 기다려 주세요.');
-    $('#purpose').value = ''; sizePad();
+    $('#purpose').value = '';
     location.hash = 'pass';
   } catch (err) { toast(err.message); } finally { btn.disabled = false; }
 };
@@ -1299,7 +1228,7 @@ A.overview = async () => {
     ${o.lockdown ? `<div class="banner alert" style="margin-bottom:14px">긴급 잠금이 켜져 있어 학생 QR이 모두 거부됩니다. <a href="#admin-features" style="color:inherit">기능 설정</a>에서 해제하세요.</div>` : ''}
     <div class="stats">
       <a class="panel stat ${o.pending_reservations ? 'attn' : ''}" href="#admin-requests"><span class="n">${o.pending_reservations}</span><span class="l">승인 대기 신청</span></a>
-      <a class="panel stat ${o.pending_users ? 'attn' : ''}" href="#admin-users"><span class="n">${o.pending_users}</span><span class="l">가입 대기</span></a>
+      <a class="panel stat ${o.pending_users ? 'attn' : ''}" href="#admin-users"><span class="n">${o.pending_users}</span><span class="l">승인 대기 계정</span></a>
       <div class="panel stat"><span class="n">${o.active_now}</span><span class="l">지금 이용 중인 예약</span></div>
       <a class="panel stat" href="#admin-logs"><span class="n">${o.granted_today}<span class="muted" style="font-size:16px"> / ${o.denied_today}</span></span><span class="l">오늘 출입 허용 / 거부</span></a>
     </div>
@@ -1346,21 +1275,17 @@ A.requests = async () => {
   const { reservations } = await cached(AP.requests());
   const seg = `<div class="seg" role="group">${[['pending', '승인 대기'], ['approved', '승인됨'], ['rejected', '반려']].map(([k, l]) => `<button type="button" data-rf="${k}" aria-pressed="${k === reqFilter}">${l}</button>`).join('')}</div>`;
   const rows = reservations.map((r) => `<tr>
-    <td><b>${esc(r.name)}</b> <span class="mono small muted">${esc(r.student_no)}</span>${r.department || r.phone ? `<div class="small muted">${esc(r.department || '')}${r.phone ? ` · <span class="mono">${esc(r.phone)}</span>` : ''}</div>` : ''}</td>
+    <td><b>${esc(r.name)}</b> <span class="mono small muted">${esc(r.student_no)}</span></td>
     <td>${esc(r.room_name)}</td>
     <td class="mono small">${fRange(r.start_at, r.end_at)}<div class="muted">${PT[r.printer_type] || ''}</div></td>
-    <td class="small">${esc(r.advisor_name || '-')}${r.has_sig ? ` <button class="btn quiet sm" type="button" data-sig="${r.id}">서명 보기</button>` : ''}</td>
     <td class="small">${esc(r.purpose)}${r.reject_reason ? `<div class="admin-comment" style="color:var(--bad)">관리자 멘트: ${esc(r.reject_reason)}</div>` : ''}${r.status === 'approved' && !r.decided_by ? '<div class="muted">자동 승인</div>' : ''}</td>
     <td class="actions">
       ${r.status === 'pending' ? `<button class="btn ok sm" type="button" data-approve="${r.id}">승인</button>` : ''}
       ${r.status !== 'rejected' ? `<button class="btn secondary sm" type="button" data-reject="${r.id}">${r.status === 'approved' ? '승인 취소' : '반려'}</button>` : ''}
     </td></tr>`).join('');
   $('#adminMain').innerHTML = head('이용 신청 승인', '승인하면 학생 화면에 출입 QR이 열립니다.', seg) +
-    `<div class="panel table-wrap">${rows ? `<table class="resp"><thead><tr><th>신청자</th><th>실습실</th><th>이용 시간·장비</th><th>지도교수</th><th>목적</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">해당하는 신청이 없습니다.</div>'}</div>`;
+    `<div class="panel table-wrap">${rows ? `<table class="resp"><thead><tr><th>신청자</th><th>실습실</th><th>이용 시간·장비</th><th>목적</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">해당하는 신청이 없습니다.</div>'}</div>`;
   $$('[data-rf]').forEach((b) => b.onclick = () => { reqFilter = b.dataset.rf; reload(); });
-  $$('[data-sig]').forEach((b) => b.onclick = async () => {
-    try { const r = await api(`/api/admin/reservations/${b.dataset.sig}/signature`); showImage(`지도교수 서명 · ${r.advisor_name}`, r.advisor_sig); } catch (e) { toast(e.message); }
-  });
   $$('[data-approve]').forEach((b) => b.onclick = async () => { if (await act(() => api(`/api/admin/reservations/${b.dataset.approve}/approve`, { method: 'POST' }), '승인했습니다.')) reload(); });
   $$('[data-reject]').forEach((b) => b.onclick = async () => {
     const reason = await ask({ title: '신청을 반려할까요?', text: '학생에게 반려 사유가 표시됩니다.', input: true, multiline: true, label: '관리자 멘트 (선택, 200자 이내)', ok: '반려', danger: true });
@@ -1395,6 +1320,32 @@ A.special = async () => {
     else b.disabled = false;
   });
 };
+
+function addUser() {
+  const d = document.createElement('dialog'); d.setAttribute('aria-label', '사용자 등록');
+  d.innerHTML = `<form><h3>사용자 등록</h3>
+    <p class="small muted">수기 신청서와 개인정보 동의서를 받은 뒤 등록합니다. 학번, 연락처 같은 개인정보는 이곳에 적지 말고 종이 신청서로만 보관하세요.</p>
+    <label class="field"><span>아이디 (영문/숫자 4~20자)</span><input class="input mono" name="student_no" pattern="[0-9A-Za-z]{4,20}" maxlength="20" required autocomplete="off" placeholder="예: lab0123"></label>
+    <label class="field"><span>이름 (화면 표시용, 별칭 가능)</span><input class="input" name="name" maxlength="30" required autocomplete="off"></label>
+    <label class="field"><span>첫 비밀번호 (8~128자)</span><input class="input mono" type="text" name="password" minlength="8" maxlength="128" required autocomplete="off"></label>
+    <label class="row small"><input type="checkbox" name="paper_consent" required>수기 신청서와 개인정보 동의서를 받았습니다.</label>
+    <p class="small" data-error role="alert" style="color:var(--bad)" hidden></p>
+    <div class="row end"><button class="btn secondary" type="button" data-close>취소</button><button class="btn" type="submit">등록</button></div></form>`;
+  document.body.append(d); d.onclose = () => d.remove();
+  $('[data-close]', d).onclick = () => d.close();
+  $$('input[name]', d).forEach((i) => i.oninput = () => { $('[data-error]', d).hidden = true; });
+  $('form', d).onsubmit = async (e) => {
+    e.preventDefault(); const data = new FormData(e.target), err = $('[data-error]', d), btn = $('button[type="submit"]', d);
+    btn.disabled = true;
+    try {
+      await api('/api/admin/users', { method: 'POST', body: {
+        student_no: data.get('student_no').trim(), name: data.get('name').trim(), password: data.get('password'), paper_consent: data.get('paper_consent') === 'on' } });
+      d.close(); toast('사용자를 등록했습니다. 아이디와 첫 비밀번호를 본인에게 알려 주세요.'); reload();
+    } catch (e2) { err.textContent = e2.message; err.hidden = false; }
+    finally { btn.disabled = false; }
+  };
+  d.showModal();
+}
 
 function changeUserPassword(user) {
   const d = document.createElement('dialog'); d.setAttribute('aria-label', '비밀번호 변경');
@@ -1465,28 +1416,29 @@ let userFilter = 'all', userSearch = '', userPage = 1;
 A.users = async () => {
   const { users, total, page, pages, page_size } = await cached(AP.users());
   userPage = page;
-  const seg = `<div class="seg" role="group">${[['all', '전체'], ['pending', '가입 대기'], ['active', '사용 중'], ['blocked', '정지']].map(([k, l]) => `<button type="button" data-uf="${k}" aria-pressed="${k === userFilter}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg" role="group">${[['all', '전체'], ['active', '사용 중'], ['blocked', '정지']].map(([k, l]) => `<button type="button" data-uf="${k}" aria-pressed="${k === userFilter}">${l}</button>`).join('')}</div>`;
   const rows = users.map((u) => {
     const self = u.id === me.id;
     const btns = [`<button class="btn secondary sm" type="button" data-uedit="${u.id}">정보 수정</button>`, `<button class="btn secondary sm" type="button" data-upassword="${u.id}">비밀번호 변경</button>`];
     if (u.status === 'active') btns.push(`<button class="btn ok sm" type="button" data-ugrant="${u.id}">출입권한 부여</button>`);
-    if (u.status !== 'active') btns.push(`<button class="btn ok sm" type="button" data-u="${u.id}" data-op="activate">${u.status === 'pending' ? '가입 승인' : '정지 해제'}</button>`);
+    if (u.status !== 'active') btns.push(`<button class="btn ok sm" type="button" data-u="${u.id}" data-op="activate">${u.status === 'pending' ? '사용 승인' : '정지 해제'}</button>`);
     if (u.status === 'active' && !self) btns.push(u.role === 'admin'
       ? `<button class="btn secondary sm" type="button" data-u="${u.id}" data-op="make-student">관리자 해제</button>`
       : `<button class="btn secondary sm" type="button" data-u="${u.id}" data-op="make-admin">관리자로 지정</button>`);
-    if (u.status !== 'blocked' && !self) btns.push(`<button class="btn secondary sm" type="button" data-u="${u.id}" data-op="${u.status === 'pending' ? 'reject' : 'block'}">${u.status === 'pending' ? '가입 반려' : '정지'}</button>`);
-    if (u.can_release && !self) btns.push(`<button class="btn secondary sm" type="button" data-u="${u.id}" data-op="release">가입 정보 삭제</button>`);
+    if (u.status !== 'blocked' && !self) btns.push(`<button class="btn secondary sm" type="button" data-u="${u.id}" data-op="${u.status === 'pending' ? 'reject' : 'block'}">${u.status === 'pending' ? '삭제' : '정지'}</button>`);
+    if (u.can_release && !self) btns.push(`<button class="btn secondary sm" type="button" data-u="${u.id}" data-op="release">계정 삭제</button>`);
     return `<tr><td><b>${esc(u.name)}</b>${self ? ' <span class="small muted">(나)</span>' : ''}</td><td class="mono">${esc(u.student_no)}</td>
-      <td class="small">${esc(u.department || '-')}<div class="muted">${esc(u.phone || '-')}</div></td><td>${u.role === 'admin' ? '<span class="pill master">관리자</span>' : '<span class="small muted">학생</span>'}</td>
-      <td class="small">${({pending:"가입 대기",active:"사용 중",blocked:"정지"})[u.status]}<div class="muted">${fDate(u.created_at)} 가입</div><div class="muted">${u.privacy_consent_at ? `개인정보 동의 ${fDate(u.privacy_consent_at)}` : '개인정보 동의 기록 없음'}</div></td><td class="actions">${btns.join('')}</td></tr>`;
+      <td>${u.role === 'admin' ? '<span class="pill master">관리자</span>' : '<span class="small muted">학생</span>'}</td>
+      <td class="small">${({pending:"승인 대기",active:"사용 중",blocked:"정지"})[u.status]}<div class="muted">${fDate(u.created_at)} 등록</div><div class="muted">${u.privacy_consent_version === 'paper' ? '수기 동의서 받음' : u.privacy_consent_at ? `온라인 동의 ${fDate(u.privacy_consent_at)}` : '동의 기록 없음'}</div></td><td class="actions">${btns.join('')}</td></tr>`;
   }).join('');
-  $('#adminMain').innerHTML = head('사용자', '학번·이름으로 검색하고 계정 정보와 비밀번호를 관리합니다.', seg) +
+  $('#adminMain').innerHTML = head('사용자', '수기 신청서를 받은 사람을 등록하고, 아이디·이름으로 검색해 계정과 비밀번호를 관리합니다.', `<div class="row"><button class="btn sm" type="button" id="userAdd">사용자 등록</button>${seg}</div>`) +
     `<form class="panel stack" id="userSearchForm" style="padding:16px;margin-bottom:16px">
-      <label class="field"><span>학번·이름 검색</span><input class="input" name="q" maxlength="100" value="${esc(userSearch)}" placeholder="학번 또는 이름의 일부 입력"></label>
+      <label class="field"><span>아이디·이름 검색</span><input class="input" name="q" maxlength="100" value="${esc(userSearch)}" placeholder="아이디 또는 이름의 일부 입력"></label>
       <div class="row"><button class="btn sm" type="submit">검색</button><button class="btn secondary sm" id="userSearchReset" type="button">초기화</button><span class="small muted">총 ${total}명</span></div></form>` +
-    (userFilter === 'blocked' ? '<p class="small muted" style="margin-bottom:14px">이전에 반려한 가입 정보는 이용 이력이 없으면 삭제할 수 있습니다. 삭제하면 해당 학번으로 다시 가입할 수 있습니다.</p>' : '') +
-    `<div class="panel table-wrap">${rows ? `<table class="resp"><thead><tr><th>이름</th><th>학번</th><th>학부(과)·연락처</th><th>권한</th><th>상태·가입일</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">해당하는 사용자가 없습니다.</div>'}</div>`;
+    (userFilter === 'blocked' ? '<p class="small muted" style="margin-bottom:14px">정지한 계정은 이용 이력이 없으면 삭제할 수 있습니다. 삭제하면 같은 아이디로 다시 등록할 수 있습니다.</p>' : '') +
+    `<div class="panel table-wrap">${rows ? `<table class="resp"><thead><tr><th>이름</th><th>아이디</th><th>권한</th><th>상태·등록일</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">해당하는 사용자가 없습니다.</div>'}</div>`;
   $('#adminMain').insertAdjacentHTML('beforeend', `<div class="row" style="justify-content:flex-end;margin-top:14px"><span class="small">${page} / ${pages} 페이지 · ${page_size}명씩</span><button class="btn secondary sm" id="userPrev" ${page <= 1 ? 'disabled' : ''}>이전</button><button class="btn secondary sm" id="userNext" ${page >= pages ? 'disabled' : ''}>다음</button></div>`);
+  $('#userAdd').onclick = addUser;
   $('#userSearchForm').onsubmit = (e) => { e.preventDefault(); userSearch = new FormData(e.target).get('q').trim(); userPage = 1; reload(); };
   $('#userSearchReset').onclick = () => { userSearch = ''; userFilter = 'all'; userPage = 1; reload(); };
   $('#userPrev').onclick = () => { userPage--; reload(); };
@@ -1497,9 +1449,7 @@ A.users = async () => {
     const u = users.find((x) => x.id == b.dataset.uedit);
     editRecord('사용자 정보 수정', [
       { key: 'name', label: '이름', value: u.name, max: 30, required: true },
-      { key: 'student_no', label: '학번', value: u.student_no, max: 20, required: true },
-      { key: 'department', label: '학부(과)', value: u.department, max: 80 },
-      { key: 'phone', label: '연락처', value: u.phone, max: 30 },
+      { key: 'student_no', label: '아이디', value: u.student_no, max: 20, required: true },
     ], async (body) => {
       await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body });
       if (u.id === me.id) { Object.assign(me, body); applyChrome(); }
@@ -1508,17 +1458,14 @@ A.users = async () => {
   $$('[data-uf]').forEach((b) => b.onclick = () => { userFilter = b.dataset.uf; userPage = 1; reload(); });
   $$('[data-u]').forEach((b) => b.onclick = async () => {
     const op = b.dataset.op;
-    let reason;
     if (op === 'reject' || op === 'release') {
       const u = users.find((x) => x.id == b.dataset.u);
-      reason = await ask({ title: op === 'reject' ? '가입을 반려할까요?' : '가입 정보를 삭제할까요?',
-        text: `${u.name} (${u.student_no})의 가입 정보를 삭제합니다. 해당 학번으로 다시 가입할 수 있습니다.${op === 'reject' ? ' 신청자가 기존 비밀번호로 로그인하면 관리자 멘트를 확인할 수 있습니다.' : ''}`,
-        input: op === 'reject', multiline: op === 'reject', label: '관리자 멘트 (선택, 200자 이내)', ok: op === 'reject' ? '반려' : '삭제', danger: true });
-      if (reason === null) return;
+      if (!(await ask({ title: '계정을 삭제할까요?',
+        text: `${u.name} (${u.student_no}) 계정을 삭제합니다. 같은 아이디로 다시 등록할 수 있습니다.`, ok: '삭제', danger: true }))) return;
     }
     if (op === 'block' && !(await ask({ title: '이 사용자를 정지할까요?', text: '정지하면 로그인과 출입 QR이 모두 막힙니다.', ok: '정지', danger: true }))) return;
     if (op === 'make-admin' && !(await ask({ title: '관리자로 지정할까요?', text: '관리자는 모든 설정을 바꾸고 마스터 QR을 발급할 수 있습니다.', ok: '지정' }))) return;
-    if (await act(() => api(`/api/admin/users/${b.dataset.u}/${op}`, { method: 'POST', body: op === 'reject' ? { reason } : undefined }), ['reject', 'release'].includes(op) ? '가입 정보를 삭제했습니다. 해당 학번으로 다시 가입할 수 있습니다.' : '변경했습니다.')) reload();
+    if (await act(() => api(`/api/admin/users/${b.dataset.u}/${op}`, { method: 'POST' }), ['reject', 'release'].includes(op) ? '계정을 삭제했습니다.' : '변경했습니다.')) reload();
   });
 };
 
@@ -1744,7 +1691,7 @@ A.logs = async () => {
         ${select('device_id', '단말', [['', '전체 단말'], ...devices.map((d) => [d.id, d.name + (d.active ? '' : ' (키 폐기)')])])}
         ${select('order', '시각 정렬', [['desc', '최신순 (내림차순)'], ['asc', '오래된순 (오름차순)']])}
       </div>
-      <label class="field"><span>이름·학번·마스터 QR 이름</span><input class="input" name="q" maxlength="100" value="${esc(logFilter.q)}" placeholder="검색어 입력"></label>
+      <label class="field"><span>이름·아이디·마스터 QR 이름</span><input class="input" name="q" maxlength="100" value="${esc(logFilter.q)}" placeholder="검색어 입력"></label>
       <div class="row"><button class="btn sm" type="submit">조회</button><button class="btn secondary sm" type="button" id="logReset">초기화</button></div>
     </form>
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="small muted">총 ${total}건${total ? ` · ${(page - 1) * page_size + 1}–${Math.min(page * page_size, total)}건` : ''}</span><div class="row">
@@ -1779,15 +1726,13 @@ A.features = async () => {
       ${sw('live_view', '단말 카메라 실시간 보기', '관리자가 출입 단말의 카메라 화면을 보고 단말 스피커로 말할 수 있습니다. 연결 중에는 단말 화면에 표시가 나오고, 영상은 저장하지 않습니다.')}
       ${sw('live_mic', '단말 소리 듣기', '실시간 보기 중 단말 마이크 소리를 들을 수 있습니다. 녹음·저장하지 않습니다. 켜기 전에 출입문에 안내문을 붙여 주세요.', 'danger')}
     </div>
-    <h3 class="group-title">신청과 가입</h3>
+    <h3 class="group-title">이용 신청</h3>
     <div class="panel">
       ${sw('reservations_open', '이용 신청 받기', '끄면 학생이 새 이용 신청을 할 수 없습니다. 이미 승인된 예약은 그대로입니다.')}
       ${num('max_days_ahead', '신청 가능 기간', '오늘부터 며칠 뒤까지 신청을 받을지', '일', 1, 90)}
       ${sw('weekend_open', '주말 신청 받기', '끄면 토요일과 일요일은 달력에서 고를 수 없습니다.')}
       ${num('print_open_hour', '출력 시작 시각', '이 시각부터 이용을 신청할 수 있습니다', '시', 0, 23)}
       ${num('print_close_hour', '출력 종료 시각', '이 시각까지 이용이 끝나야 합니다', '시', 1, 24)}
-      ${sw('registration_open', '새 가입 받기', '끄면 가입 화면에서 새 계정을 만들 수 없습니다.')}
-      ${sw('require_user_approval', '가입 승인 필요', '켜면 관리자가 승인해야 새 계정으로 로그인할 수 있습니다.')}
     </div>
     <h3 class="group-title">화면</h3>
     <div class="panel">
@@ -1797,7 +1742,6 @@ A.features = async () => {
       <div class="setting wide"><div class="txt"><b>위치 · 문의</b><span>첫 화면에 함께 표시됩니다.</span></div><div class="ctl two"><input class="input" data-s="location" value="${esc(s.location)}" maxlength="60" aria-label="위치"><input class="input" data-s="contact" value="${esc(s.contact)}" maxlength="80" aria-label="문의"></div></div>
       <div class="setting wide"><div class="txt"><b>설명서 · 건의사항 링크</b><span>https:// 로 시작하는 주소만 표시됩니다.</span></div><div class="ctl two"><input class="input" data-s="manual_url" value="${esc(s.manual_url)}" maxlength="300" aria-label="설명서 링크"><input class="input" data-s="feedback_url" value="${esc(s.feedback_url)}" maxlength="300" aria-label="건의사항 링크"></div></div>
       <div class="setting wide"><div class="txt"><b>휴관일</b><span>공휴일 외에 신청을 막을 날짜를 한 줄에 하나씩 적습니다. 예: 2026-11-20 장비 점검</span></div><div class="ctl"><textarea class="input mono" data-s="closed_dates" maxlength="2000" placeholder="2026-11-20 장비 점검">${esc(s.closed_dates)}</textarea></div></div>
-      <div class="setting wide"><div class="txt"><b>학부(과) 목록</b><span>신청서 드롭다운에 나옵니다. 한 줄에 '학부: 전공, 전공' 형식으로 적습니다. 전공이 없으면 학부 이름만 적습니다.</span></div><div class="ctl"><textarea class="input" data-s="departments" maxlength="2000">${esc(s.departments)}</textarea></div></div>
       <div class="setting wide"><div class="txt"><b>이용 규정</b><span>한 줄에 하나씩 적습니다. 첫 화면에 번호를 붙여 보여 줍니다.</span></div><div class="ctl"><textarea class="input" data-s="rules" maxlength="2000" style="min-height:120px">${esc(s.rules)}</textarea></div></div>
       <div class="setting wide"><div class="txt"><b>주의사항</b><span>한 줄에 하나씩 적습니다.</span></div><div class="ctl"><textarea class="input" data-s="cautions" maxlength="2000" style="min-height:160px">${esc(s.cautions)}</textarea></div></div>
       <div class="setting"><div class="txt"><span>글자로 된 항목은 저장 버튼을 눌러야 반영됩니다.</span></div><div class="ctl"><button class="btn sm" type="button" id="saveText">저장</button></div></div>
@@ -1813,7 +1757,7 @@ A.features = async () => {
   });
   $$('input[type=number][data-s]').forEach((i) => i.onchange = () => save({ [i.dataset.s]: Number(i.value) }));
   $('#saveText').onclick = async () => {
-    const keys = ['site_name', 'notice', 'intro', 'location', 'contact', 'manual_url', 'feedback_url', 'closed_dates', 'departments', 'rules', 'cautions'];
+    const keys = ['site_name', 'notice', 'intro', 'location', 'contact', 'manual_url', 'feedback_url', 'closed_dates', 'rules', 'cautions'];
     if (await save(Object.fromEntries(keys.map((k) => [k, $(`[data-s=${k}]`).value])))) info = await api('/api/config');
   };
 };

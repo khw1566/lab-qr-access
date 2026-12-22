@@ -44,7 +44,7 @@ public class UsersScreen extends Screen {
     private View build(JSONObject o) {
         page = o.optInt("page", 1);
         int pages = o.optInt("pages", 1);
-        LinearLayout root = page("사용자", "수기 신청서를 받은 사람을 등록하고, 아이디·이름으로 검색해 계정과 비밀번호를 관리합니다.");
+        LinearLayout root = page("사용자", "수기 신청서를 받은 사람만 등록합니다.");
         Ui.add(root, Ui.wrapLeft(Ui.smallButton(a, "사용자 등록", Ui.PRIMARY, v -> addUser())), 4);
         Ui.add(root, segment(new String[][]{{"all", "전체"}, {"active", "사용 중"}, {"blocked", "정지"}}, filter,
                 k -> { filter = k; page = 1; a.show("users"); }), 12);
@@ -97,7 +97,7 @@ public class UsersScreen extends Screen {
         String status = u.optString("status"), role = u.optString("role");
         LinearLayout head = Ui.hbox(a);
         head.addView(nameLine(u.optString("name") + (self ? " (나)" : ""), u.optString("student_no")), new LinearLayout.LayoutParams(0, -2, 1));
-        if ("admin".equals(role)) head.addView(Ui.pill(a, "관리자", Ui.MASTER_INK, Ui.MASTER));
+        if ("admin".equals(role)) head.addView(Ui.tag(a, "관리자", Ui.MASTER_INK, Ui.MASTER));
         c.addView(head);
         String st = "pending".equals(status) ? "승인 대기" : "active".equals(status) ? "사용 중" : "blocked".equals(status) ? "정지" : status;
         long consent = Fmt.ms(u, "privacy_consent_at");
@@ -108,9 +108,9 @@ public class UsersScreen extends Screen {
         FlowLayout f = Ui.flow(a);
         f.addView(Ui.smallButton(a, "정보 수정", Ui.SECONDARY, v -> edit(u)));
         f.addView(Ui.smallButton(a, "비밀번호 변경", Ui.SECONDARY, v -> changePassword(u)));
-        if ("active".equals(status)) f.addView(Ui.smallButton(a, "출입권한 부여", Ui.GOOD, v -> grant(u)));
+        if ("active".equals(status)) f.addView(Ui.smallButton(a, "출입권한 부여", Ui.SECONDARY, v -> grant(u)));
         if (!"active".equals(status))
-            f.addView(Ui.smallButton(a, "pending".equals(status) ? "사용 승인" : "정지 해제", Ui.GOOD, v -> op(u, "activate")));
+            f.addView(Ui.smallButton(a, "pending".equals(status) ? "사용 승인" : "정지 해제", Ui.PRIMARY, v -> op(u, "activate")));
         if ("active".equals(status) && !self)
             f.addView("admin".equals(role) ? Ui.smallButton(a, "관리자 해제", Ui.SECONDARY, v -> op(u, "make-student"))
                     : Ui.smallButton(a, "관리자로 지정", Ui.SECONDARY, v -> op(u, "make-admin")));
@@ -168,7 +168,7 @@ public class UsersScreen extends Screen {
         err.setVisibility(View.GONE);
         Ui.add(l, Ui.field(a, "아이디 (영문/숫자 4~20자)", sno), 12);
         Ui.add(l, Ui.field(a, "이름 (화면 표시용, 별칭 가능)", name), 10);
-        Ui.add(l, Ui.field(a, "첫 비밀번호 (8~128자)", pw), 10);
+        Ui.add(l, Ui.field(a, "첫 비밀번호 (8자 이상)", pw), 10);
         Ui.add(l, paper, 8);
         Ui.add(l, err, 4);
         AlertDialog d = new AlertDialog.Builder(a).setTitle("사용자 등록").setView(Ui.scroll(l))
@@ -190,7 +190,7 @@ public class UsersScreen extends Screen {
     private void changePassword(JSONObject u) {
         LinearLayout l = dialogBox();
         Ui.add(l, Ui.text(a, u.optString("name") + " · " + u.optString("student_no"), 15, Ui.FG), 0);
-        Ui.add(l, Ui.small(a, "기존 비밀번호는 복원할 수 없는 방식으로 저장되어 열람할 수 없습니다. 변경하면 이 계정의 기존 로그인 세션이 해제됩니다."), 6);
+        Ui.add(l, Ui.small(a, "기존 비밀번호는 볼 수 없습니다. 변경하면 이 계정은 모든 기기에서 로그아웃됩니다."), 6);
         EditText p1 = Ui.input(a, "", ""), p2 = Ui.input(a, "", "");
         int hidden = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
         p1.setInputType(hidden);
@@ -203,7 +203,7 @@ public class UsersScreen extends Screen {
         });
         TextView err = Ui.text(a, "", 13, Ui.BAD);
         err.setVisibility(View.GONE);
-        Ui.add(l, Ui.field(a, "새 비밀번호 (8~128자)", p1), 12);
+        Ui.add(l, Ui.field(a, "새 비밀번호 (8자 이상)", p1), 12);
         Ui.add(l, Ui.field(a, "새 비밀번호 확인", p2), 10);
         Ui.add(l, show, 6);
         Ui.add(l, err, 4);
@@ -242,7 +242,7 @@ public class UsersScreen extends Screen {
     private void showGrant(JSONObject u, List<JSONObject> rs, List<String> names) {
         LinearLayout l = dialogBox();
         Ui.add(l, Ui.text(a, u.optString("name") + " · " + u.optString("student_no"), 15, Ui.FG), 0);
-        Ui.add(l, Ui.small(a, "이용 신청과 승인을 대신 처리합니다. 기간 안의 날마다 같은 시간대로 승인된 이용 건이 만들어지고, 사용자는 출입증 탭에서 QR을 열 수 있습니다."), 6);
+        Ui.add(l, Ui.small(a, "신청 없이 바로 승인된 이용을 만듭니다. 기간 안의 날마다 같은 시간대가 적용됩니다."), 6);
         Spinner room = Ui.spinner(a, names, 0);
         Ui.add(l, Ui.field(a, "실습실", room), 12);
         String today = Fmt.isoDay(System.currentTimeMillis());

@@ -65,12 +65,12 @@ class LoginDialog(QDialog):
         lay.addWidget(sub)
         form = QFormLayout()
         self.sno = QLineEdit(cfg.get("last_student_no", ""))
-        self.sno.setPlaceholderText("학번")
+        self.sno.setPlaceholderText("아이디")
         self.pw = QLineEdit()
         self.pw.setEchoMode(QLineEdit.Password)
         self.pw.setPlaceholderText("비밀번호")
         self.server = QLineEdit(cfg.get("server", DEFAULT_SERVER))
-        form.addRow("학번", self.sno)
+        form.addRow("아이디", self.sno)
         form.addRow("비밀번호", self.pw)
         lay.addLayout(form)
         self.remember = QCheckBox("이 PC에서 로그인 유지 (14일)")
@@ -88,7 +88,7 @@ class LoginDialog(QDialog):
         self.server_row.hide()
         lay.addWidget(self.server_row)
         self.err = QLabel(message)
-        self.err.setStyleSheet("color:#b91c1c")
+        self.err.setStyleSheet("color:#b73734")
         self.err.setWordWrap(True)
         self.err.setVisible(bool(message))
         lay.addWidget(self.err)
@@ -115,7 +115,7 @@ class LoginDialog(QDialog):
             self.show_err("서버 주소는 https:// 로 시작해야 합니다.")
             return
         if not sno or not pw:
-            self.show_err("학번과 비밀번호를 입력해 주세요.")
+            self.show_err("아이디와 비밀번호를 입력해 주세요.")
             return
         self.ok.setEnabled(False)
         self.ok.setText("로그인 중…")
@@ -157,14 +157,14 @@ class NotificationsDialog(QDialog):
         items = data.get("notifications", [])
         last = data.get("last_read_id", 0)
         if not items:
-            view.setHtml("<p style='color:#6b7280'>알림이 없습니다.</p>")
+            view.setHtml("<p style='color:#56626e'>알림이 없습니다.</p>")
         else:
             html = []
             for n in items:
                 new = n["id"] > last
                 html.append(
                     f"<div style='margin:0 0 12px 0'><b>{'● ' if new else ''}{esc(n['title'])}</b>"
-                    f"<br>{esc(n.get('body') or '')}<br><span style='color:#6b7280'>{f_dt(n['created_at'])}</span></div>")
+                    f"<br>{esc(n.get('body') or '')}<br><span style='color:#56626e'>{f_dt(n['created_at'])}</span></div>")
             view.setHtml("".join(html))
         lay.addWidget(view)
         bb = QDialogButtonBox(QDialogButtonBox.Close)
@@ -212,7 +212,7 @@ class MainWindow(QMainWindow):
         row.addWidget(self.notify_btn, 1)
         row.addWidget(btn("새로고침", self.refresh_all))
         sl.addLayout(row)
-        menu_btn = QPushButton("계정 ▾")
+        menu_btn = QPushButton("계정")
         menu = QMenu(menu_btn)
         menu.addAction("웹 관리자 열기", self.open_web)
         menu.addAction("정보", self.about)
@@ -315,7 +315,7 @@ class MainWindow(QMainWindow):
                 n = o.get(field, 0)
                 it.setText(f"{label}   ({n})" if n else label)
             it, label = self.items["overview"]
-            it.setText(f"{label}   🔒" if o.get("lockdown") else label)
+            it.setText(f"{label}   (잠금)" if o.get("lockdown") else label)
 
         run_bg(lambda: self.api.get("/api/admin/overview"), ok, self.on_api_error, owner=self)
 

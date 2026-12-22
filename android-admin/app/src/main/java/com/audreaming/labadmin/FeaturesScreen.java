@@ -38,14 +38,14 @@ public class FeaturesScreen extends Screen {
         p1.addView(Ui.divider(a));
         p1.addView(sw(s, "master_qr_enabled", "마스터 QR 사용", "끄면 발급된 마스터 QR로도 문이 열리지 않습니다.", false));
         p1.addView(Ui.divider(a));
-        p1.addView(num(s, "door_open_ms", "문 열림 시간 (ms)", "출입 허용 시 릴레이를 켜 두는 시간 (1000~15000)"));
+        p1.addView(num(s, "door_open_ms", "문 열림 시간 (ms)", "출입이 허용됐을 때 문을 열어 두는 시간 (1000~15000)"));
         root.addView(p1);
 
         root.addView(Ui.groupTitle(a, "실시간 보기"));
         LinearLayout p2 = panel();
-        p2.addView(sw(s, "live_view", "단말 카메라 실시간 보기", "관리자가 출입 단말의 카메라 화면을 보고 단말 스피커로 말할 수 있습니다. 연결 중에는 단말 화면에 표시가 나오고, 영상은 저장하지 않습니다.", false));
+        p2.addView(sw(s, "live_view", "단말 카메라 실시간 보기", "단말 카메라를 보고 스피커로 말할 수 있습니다. 연결 중에는 단말 화면에 표시되고, 영상은 저장하지 않습니다.", false));
         p2.addView(Ui.divider(a));
-        p2.addView(sw(s, "live_mic", "단말 소리 듣기", "실시간 보기 중 단말 마이크 소리를 들을 수 있습니다. 녹음·저장하지 않습니다. 켜기 전에 출입문에 안내문을 붙여 주세요.", true));
+        p2.addView(sw(s, "live_mic", "단말 소리 듣기", "실시간 보기 중 단말 주변 소리를 듣습니다. 녹음하지 않습니다. 켜기 전에 출입문에 안내문을 붙여 주세요.", true));
         root.addView(p2);
 
         root.addView(Ui.groupTitle(a, "이용 신청"));
@@ -56,9 +56,9 @@ public class FeaturesScreen extends Screen {
         p3.addView(Ui.divider(a));
         p3.addView(sw(s, "weekend_open", "주말 신청 받기", "끄면 토요일과 일요일은 달력에서 고를 수 없습니다.", false));
         p3.addView(Ui.divider(a));
-        p3.addView(num(s, "print_open_hour", "출력 시작 시각 (시)", "이 시각부터 이용을 신청할 수 있습니다"));
+        p3.addView(num(s, "print_open_hour", "출력 시작 시각 (시)", null));
         p3.addView(Ui.divider(a));
-        p3.addView(num(s, "print_close_hour", "출력 종료 시각 (시)", "이 시각까지 이용이 끝나야 합니다"));
+        p3.addView(num(s, "print_close_hour", "출력 종료 시각 (시)", "이용은 이 시각 전에 끝나야 합니다"));
         root.addView(p3);
 
         root.addView(Ui.groupTitle(a, "화면"));

@@ -1,7 +1,6 @@
 package com.audreaming.labadmin;
 
 import android.graphics.Typeface;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -30,16 +29,19 @@ public class OverviewScreen extends Screen {
             Ui.add(root, b, 14);
         }
 
-        LinearLayout r1 = Ui.hbox(a), r2 = Ui.hbox(a);
-        r1.addView(stat(String.valueOf(o.optInt("pending_reservations")), null, "승인 대기 신청", o.optInt("pending_reservations") > 0, "requests"), weight());
-        r1.addView(gap());
-        r1.addView(stat(String.valueOf(o.optInt("pending_users")), null, "승인 대기 계정", o.optInt("pending_users") > 0, "users"), weight());
-        r2.addView(stat(String.valueOf(o.optInt("pending_special")), null, "특별 출입 대기", o.optInt("pending_special") > 0, "special"), weight());
-        r2.addView(gap());
-        r2.addView(stat(String.valueOf(o.optInt("active_now")), null, "지금 이용 중인 예약", false, null), weight());
-        Ui.add(root, r1, 14);
-        Ui.add(root, r2, 10);
-        Ui.add(root, stat(String.valueOf(o.optInt("granted_today")), " / " + o.optInt("denied_today"), "오늘 출입 허용 / 거부", false, "logs"), 10);
+        LinearLayout c = Ui.card(a);
+        c.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), 0);
+        c.addView(stat("승인 대기 신청", o.optInt("pending_reservations") + "건", o.optInt("pending_reservations") > 0, "requests"));
+        c.addView(Ui.divider(a));
+        c.addView(stat("승인 대기 계정", o.optInt("pending_users") + "명", o.optInt("pending_users") > 0, "users"));
+        c.addView(Ui.divider(a));
+        c.addView(stat("특별 출입 대기", o.optInt("pending_special") + "건", o.optInt("pending_special") > 0, "special"));
+        c.addView(Ui.divider(a));
+        c.addView(stat("지금 이용 중", o.optInt("active_now") + "건", false, null));
+        c.addView(Ui.divider(a));
+        int denied = o.optInt("denied_today");
+        c.addView(stat("오늘 출입", o.optInt("granted_today") + "회" + (denied > 0 ? ", 거부 " + denied + "회" : ""), false, "logs"));
+        Ui.add(root, c, 14);
 
         root.addView(Ui.groupTitle(a, "출입 단말"));
         JSONArray devs = o.optJSONArray("devices");
@@ -64,7 +66,7 @@ public class OverviewScreen extends Screen {
         name.addView(Ui.small(a, d.optString("room_name")));
         head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         boolean online = d.optBoolean("online");
-        head.addView(Ui.pill(a, online ? "연결됨" : "연결 끊김", online ? Ui.OK : Ui.MUTED, online ? Ui.OK_SOFT : Ui.SUNKEN));
+        head.addView(Ui.state(a, online ? "연결됨" : "연결 끊김", online ? Ui.OK : Ui.MUTED));
         c.addView(head);
         long seen = Fmt.ms(d, "last_seen_at");
         Ui.add(c, Ui.small(a, seen > 0 ? "마지막 신호 " + Fmt.ago(seen) : "아직 연결된 적 없음"), 4);
@@ -81,26 +83,15 @@ public class OverviewScreen extends Screen {
         return c;
     }
 
-    private View stat(String n, String extra, String label, boolean attn, String target) {
-        LinearLayout c = Ui.card(a);
-        if (attn) c.setBackground(Ui.box(Ui.WARN_SOFT, 0xFFFED7AA, 10, a));
-        LinearLayout nl = Ui.hbox(a);
-        nl.setGravity(Gravity.BOTTOM);
-        TextView big = Ui.text(a, n, 28, attn ? Ui.WARN : Ui.FG);
-        big.setTypeface(Typeface.DEFAULT_BOLD);
-        nl.addView(big);
-        if (extra != null) nl.addView(Ui.text(a, extra, 16, Ui.MUTED));
-        c.addView(nl);
-        c.addView(Ui.small(a, label));
-        if (target != null) c.setOnClickListener(v -> a.show(target));
-        return c;
-    }
-
-    private LinearLayout.LayoutParams weight() { return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1); }
-
-    private View gap() {
-        View v = new View(a);
-        v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 10), 1));
-        return v;
+    /** 현황 한 줄: 왼쪽 항목 이름, 오른쪽 값. 누르면 해당 화면으로 간다. */
+    private View stat(String label, String value, boolean attn, String target) {
+        LinearLayout row = Ui.hbox(a);
+        row.setMinimumHeight(Ui.dp(a, 48));
+        row.addView(Ui.text(a, label, 15, Ui.FG), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView v = Ui.num(a, value, 17, attn ? Ui.WARN : Ui.FG);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        row.addView(v);
+        if (target != null) row.setOnClickListener(x -> a.show(target));
+        return row;
     }
 }

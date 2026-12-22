@@ -22,7 +22,7 @@ public class RoomsScreen extends Screen {
     }
 
     private View build(JSONArray rooms) {
-        LinearLayout root = page("실습실·자동 승인", "실습실별 운영 여부와 자동 승인 기준을 정합니다.");
+        LinearLayout root = page("실습실·자동 승인", null);
         int n = rooms == null ? 0 : rooms.length();
         Ui.add(root, Ui.wrapLeft(Ui.smallButton(a, "실습실 추가", Ui.SECONDARY, v -> Ui.prompt(a, "실습실 추가", null, "실습실 이름",
                 "실습실 " + (n + 1), false, "추가", false, name -> {

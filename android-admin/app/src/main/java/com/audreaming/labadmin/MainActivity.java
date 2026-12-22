@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
             t.setTextSize(14);
             t.setOnClickListener(v -> show(n[0]));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 38));
-            p.rightMargin = Ui.dp(this, 6);
+            p.rightMargin = Ui.dp(this, 2);
             strip.addView(t, p);
             tabs.put(n[0], t);
         }
@@ -248,8 +248,8 @@ public class MainActivity extends Activity {
         for (Map.Entry<String, Button> e : tabs.entrySet()) {
             boolean on = e.getKey().equals(key);
             Button t = e.getValue();
-            t.setBackground(Ui.box(on ? Ui.FG : Ui.SURFACE, on ? 0 : Ui.LINE_STRONG, 8, this));
-            t.setTextColor(on ? Color.WHITE : Ui.FG);
+            t.setBackground(Ui.box(on ? Ui.ACCENT_SOFT : Ui.SURFACE, 0, Ui.RADIUS, this));
+            t.setTextColor(on ? Ui.ACCENT_DARK : Ui.FG);
             if (on) tabScroll.post(() -> tabScroll.smoothScrollTo(Math.max(0, t.getLeft() - Ui.dp(this, 40)), 0));
         }
         keepScroll = false;

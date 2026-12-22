@@ -34,7 +34,7 @@ public class MasterScreen extends Screen {
     }
 
     private View build(JSONObject o, JSONArray rooms) {
-        LinearLayout root = page("마스터 QR", "예약 없이 출입문을 여는 관리자용 QR입니다. 출입 단말 펌웨어 변경 없이 바로 쓸 수 있습니다.");
+        LinearLayout root = page("마스터 QR", "예약 없이 출입문을 여는 관리자용 QR입니다.");
         if (!a.adminSettings.optBoolean("master_qr_enabled", true))
             Ui.add(root, Ui.banner(a, "기능 설정에서 마스터 QR이 꺼져 있어 지금은 문이 열리지 않습니다.", true), 12);
 
@@ -105,8 +105,8 @@ public class MasterScreen extends Screen {
         if (!dead) c.setBackground(Ui.box(0xFFFFFBEB, Ui.MASTER, 10, a));
         LinearLayout head = Ui.hbox(a);
         head.addView(Ui.bold(a, m.optString("label"), 16), new LinearLayout.LayoutParams(0, -2, 1));
-        head.addView(revoked ? Ui.pill(a, "폐기", Ui.BAD, Ui.BAD_SOFT) : expired ? Ui.pill(a, "기간 끝", Ui.MUTED, Ui.SUNKEN)
-                : Ui.pill(a, st ? "인쇄용 고정" : "화면용 5분", Ui.MASTER_INK, Ui.MASTER));
+        head.addView(revoked ? Ui.tag(a, "폐기", Ui.BAD, Ui.BAD_SOFT) : expired ? Ui.state(a, "기간 끝", Ui.MUTED)
+                : Ui.state(a, st ? "인쇄용 고정" : "화면용 5분", Ui.MASTER_INK));
         c.addView(head);
         String room = Fmt.str(m, "room_name").isEmpty() ? "모든 실습실" : m.optString("room_name");
         String sub = room + " · " + Fmt.dt(Fmt.ms(m, "expires_at")) + "까지";

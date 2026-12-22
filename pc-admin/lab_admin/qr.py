@@ -55,7 +55,7 @@ class QrDialog(QDialog):
         self.img = QLabel("불러오는 중…")
         self.img.setAlignment(Qt.AlignCenter)
         self.img.setMinimumSize(300, 300)
-        self.img.setStyleSheet("background:#fff;border-radius:8px;color:#111")
+        self.img.setStyleSheet("background:#fff;border-radius:4px;color:#111")
         lay.addWidget(self.img, 1)
         self.manual = QLabel("")
         self.manual.setAlignment(Qt.AlignCenter)
@@ -64,7 +64,7 @@ class QrDialog(QDialog):
         lay.addWidget(self.manual)
         self.used = QLabel("")
         self.used.setAlignment(Qt.AlignCenter)
-        self.used.setStyleSheet("color:#15803d;font-weight:600")
+        self.used.setStyleSheet("color:#08764d;font-weight:600")
         lay.addWidget(self.used)
         if self.dynamic:
             self.prog = QProgressBar()
@@ -111,7 +111,7 @@ class QrDialog(QDialog):
             self.img.setPixmap(QPixmap.fromImage(qr_image(r["token"])).scaled(
                 300, 300, Qt.KeepAspectRatio, Qt.FastTransformation))
             if self.dynamic and r.get("used_prev"):
-                self.used.setText("출입 확인됨 · 새 마스터 QR로 바뀌었습니다.")
+                self.used.setText("출입이 확인되어 새 마스터 QR로 바꿨습니다.")
                 QTimer.singleShot(4000, lambda: self.used.setText(""))
             if self.dynamic:
                 self.total = r.get("valid_ms") or 300000

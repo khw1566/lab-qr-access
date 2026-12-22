@@ -107,14 +107,14 @@ public class QrActivity extends Activity {
         err.setGravity(Gravity.CENTER);
         err.setVisibility(View.GONE);
         card.addView(err);
-        count = Ui.mono(this, "", 16, Ui.FG);
+        count = Ui.num(this, "", 16, Ui.FG);
         count.setGravity(Gravity.CENTER);
         Ui.add(card, count, 10);
         codeLabel = Ui.small(this, "카메라가 읽지 못하면 단말 코드 입력 화면에 아래 번호를 넣으세요");
         codeLabel.setGravity(Gravity.CENTER);
         codeLabel.setVisibility(View.GONE);
         Ui.add(card, codeLabel, 10);
-        code = Ui.mono(this, "", 30, Ui.FG);
+        code = Ui.num(this, "", 30, Ui.FG);
         code.setGravity(Gravity.CENTER);
         code.setLetterSpacing(0.1f);
         code.setVisibility(View.GONE);
@@ -183,7 +183,7 @@ public class QrActivity extends Activity {
                 Bitmap bm = qrBitmap(r.optString("token"), 600);
                 qr.setImageBitmap(bm);
                 if (isStatic) staticBitmap = bm;
-                if (r.optBoolean("used_prev")) Ui.toast(this, "출입 확인됨 · 새 마스터 QR로 바뀌었습니다.");
+                if (r.optBoolean("used_prev")) Ui.toast(this, "출입이 확인되어 새 마스터 QR로 바꿨습니다.");
                 total = r.optLong("valid_ms", 300_000);
                 until = System.currentTimeMillis() + (r.optLong("expires_at") - r.optLong("server_time", System.currentTimeMillis()));
             }

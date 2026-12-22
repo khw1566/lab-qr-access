@@ -51,15 +51,15 @@ class LiveDialog(QDialog):
         lay = QVBoxLayout(self)
         head = QHBoxLayout()
         head.addWidget(QLabel(f"<b style='font-size:16px'>{device['name']} 실시간 보기</b>"), 1)
-        self.badge = QLabel("LIVE")
-        self.badge.setStyleSheet("background:#b91c1c;color:#fff;font-weight:600;padding:2px 8px;border-radius:9px")
+        self.badge = QLabel("연결 중")
+        self.badge.setStyleSheet("background:#b73734;color:#fff;font-weight:600;padding:2px 8px;border-radius:2px")
         self.badge.hide()
         head.addWidget(self.badge)
         lay.addLayout(head)
         self.screen = QLabel("단말에 연결하는 중…")
         self.screen.setAlignment(Qt.AlignCenter)
         self.screen.setMinimumSize(640, 360)
-        self.screen.setStyleSheet("background:#0b0f17;color:#cbd5e1;border-radius:10px")
+        self.screen.setStyleSheet("background:#1d2731;color:#d6dce2;border-radius:4px")
         lay.addWidget(self.screen, 1)
         bar = QHBoxLayout()
         self.listen_btn = btn("단말 소리 듣기", self.toggle_listen, "primary")
@@ -81,8 +81,7 @@ class LiveDialog(QDialog):
         bar.addWidget(self.status, 1)
         bar.addWidget(btn("닫기", self.close))
         lay.addLayout(bar)
-        note = QLabel("영상과 음성은 저장하지 않습니다. 연결하는 동안 단말 화면에 관리자 연결 중 표시가 나오고, "
-                      "누가 언제 연결했는지만 기록에 남습니다. 한 번에 최대 10분까지 연결됩니다."
+        note = QLabel("영상과 음성은 저장하지 않고 누가 언제 연결했는지만 기록합니다. 단말 화면에도 연결 중이라고 표시됩니다. 한 번에 10분까지 볼 수 있습니다."
                       + ("" if mic_allowed else " 단말 소리 듣기는 기능 설정에서 켤 수 있습니다."))
         note.setWordWrap(True)
         note.setProperty("muted", True)

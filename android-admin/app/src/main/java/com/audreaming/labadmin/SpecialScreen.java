@@ -40,7 +40,7 @@ public class SpecialScreen extends Screen {
     }
 
     private View build(JSONObject o) {
-        LinearLayout root = page("특별 출입신청", "승인하면 학생에게 전용 출입 QR이 발급됩니다. 승인 후 24시간 안에 첫 출입해야 하며, 첫 출입부터 30분 동안 재출입할 수 있습니다.");
+        LinearLayout root = page("특별 출입신청", "승인 후 24시간 안에 들어와야 하고, 첫 출입부터 30분 동안 다시 드나들 수 있습니다.");
         Ui.add(root, segment(new String[][]{{"pending", "승인 대기"}, {"approved", "발급됨"}, {"rejected", "반려"}, {"cancelled", "취소"}, {"revoked", "승인 취소"}},
                 filter, k -> { filter = k; a.show("special"); }), 12);
         long now = Fmt.ms(o, "server_time");
@@ -56,7 +56,7 @@ public class SpecialScreen extends Screen {
         head.addView(nameLine(r.optString("name"), r.optString("student_no")), new LinearLayout.LayoutParams(0, -2, 1));
         String st = state(r, now);
         boolean live = "이용 중".equals(st) || "첫 출입 대기".equals(st);
-        head.addView(Ui.pill(a, st, live ? Ui.OK : "승인 대기".equals(st) ? Ui.WARN : Ui.MUTED, live ? Ui.OK_SOFT : "승인 대기".equals(st) ? Ui.WARN_SOFT : Ui.SUNKEN));
+        head.addView(Ui.state(a, st, live ? Ui.OK : "승인 대기".equals(st) ? Ui.WARN : Ui.MUTED));
         c.addView(head);
         Ui.add(c, Ui.small(a, r.optString("room_name") + " · " + time(r)), 4);
         Ui.add(c, Ui.text(a, "사유: " + r.optString("purpose"), 14, Ui.FG), 6);
@@ -67,16 +67,16 @@ public class SpecialScreen extends Screen {
         FlowLayout f = Ui.flow(a);
         String status = r.optString("status");
         if ("pending".equals(status)) {
-            f.addView(Ui.smallButton(a, "승인·키 발급", Ui.GOOD, v -> Ui.confirm(a, "특별 출입을 승인할까요?",
-                    "첫 출입부터 30분간 재출입 가능한 출입증을 발급합니다.", "승인·발급", false,
-                    () -> act(() -> api.post("/api/admin/special-requests/" + id + "/approve", reasonBody("")), "처리했습니다."))));
+            f.addView(Ui.smallButton(a, "승인", Ui.PRIMARY, v -> Ui.confirm(a, "특별 출입을 승인할까요?",
+                    "첫 출입부터 30분간 재출입 가능한 출입증을 발급합니다.", "승인", false,
+                    () -> act(() -> api.post("/api/admin/special-requests/" + id + "/approve", reasonBody("")), "승인했습니다."))));
             f.addView(Ui.smallButton(a, "반려", Ui.SECONDARY, v -> Ui.prompt(a, "특별 출입을 반려할까요?", "입력한 멘트를 신청자에게 전달합니다.",
                     "관리자 멘트 (선택, 200자 이내)", "", true, "반려", true,
-                    t -> act(() -> api.post("/api/admin/special-requests/" + id + "/reject", reasonBody(t)), "처리했습니다."))));
+                    t -> act(() -> api.post("/api/admin/special-requests/" + id + "/reject", reasonBody(t)), "반려했습니다."))));
         } else if ("approved".equals(status) && end(r) > now) {
             f.addView(Ui.smallButton(a, "승인 취소", Ui.SECONDARY, v -> Ui.prompt(a, "특별 출입 승인을 취소할까요?", "취소된 출입증은 즉시 사용할 수 없게 됩니다.",
                     "관리자 멘트 (선택, 200자 이내)", "", true, "승인 취소", true,
-                    t -> act(() -> api.post("/api/admin/special-requests/" + id + "/revoke", reasonBody(t)), "처리했습니다."))));
+                    t -> act(() -> api.post("/api/admin/special-requests/" + id + "/revoke", reasonBody(t)), "승인을 취소했습니다."))));
         }
         if (f.getChildCount() > 0) Ui.add(c, f, 12);
         return c;

@@ -17,14 +17,14 @@
     s.textContent = `
       dialog.live { width: min(760px, calc(100vw - 32px)); }
       dialog.live .body { padding: 18px; display: grid; gap: 12px; }
-      dialog.live .screen { position: relative; background: #0b0f17; border-radius: 10px; aspect-ratio: 16 / 9; overflow: hidden; display: grid; place-items: center; }
+      dialog.live .screen { position: relative; background: #1d2731; border-radius: var(--r); aspect-ratio: 16 / 9; overflow: hidden; display: grid; place-items: center; }
       dialog.live .screen img { width: 100%; height: 100%; object-fit: contain; display: block; }
-      dialog.live .screen .msg { position: absolute; inset: 0; display: grid; place-items: center; color: #cbd5e1; font-size: 14px; text-align: center; padding: 16px; }
-      dialog.live .badge { position: absolute; top: 10px; left: 10px; background: rgba(185, 28, 28, .9); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+      dialog.live .screen .msg { position: absolute; inset: 0; display: grid; place-items: center; color: #d6dce2; font-size: 14px; text-align: center; padding: 16px; }
+      dialog.live .badge { position: absolute; top: 10px; left: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 2px; }
       dialog.live .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       dialog.live .bar .grow { flex: 1 1 auto; }
       dialog.live .btn[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
-      dialog.live select { width: auto; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; }
+      dialog.live select { width: auto; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); color: var(--fg); font: inherit; }
     `;
     document.head.appendChild(s);
   }
@@ -107,14 +107,14 @@
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const dlg = el(`<dialog class="live" aria-labelledby="liveTitle"><div class="body">
       <div class="bar"><h3 id="liveTitle" class="grow">${esc(name)} 실시간 보기</h3><button class="btn secondary sm" type="button" data-x>닫기</button></div>
-      <div class="screen"><img alt="단말 카메라 실시간 영상" hidden><div class="msg">단말에 연결하는 중…</div><span class="badge" hidden>LIVE</span></div>
+      <div class="screen"><img alt="단말 카메라 실시간 영상" hidden><div class="msg">단말에 연결하는 중…</div><span class="badge" hidden>연결 중</span></div>
       <div class="bar">
         <button class="btn sm" type="button" data-listen aria-pressed="false" ${micAllowed ? '' : 'disabled'}>단말 소리 듣기</button>
         <button class="btn sm" type="button" data-talk aria-pressed="false">말하기</button>
         <label class="small muted">화면 <select data-fps><option value="2">2 fps</option><option value="5" selected>5 fps</option><option value="10">10 fps</option></select></label>
         <span class="small muted grow" data-status></span>
       </div>
-      <p class="small muted">영상과 음성은 저장하지 않습니다. 연결하는 동안 단말 화면에 관리자 연결 중 표시가 나오고, 누가 언제 연결했는지만 기록에 남습니다. 한 번에 최대 10분까지 연결됩니다.${micAllowed ? '' : ' 단말 소리 듣기는 기능 설정에서 켤 수 있습니다.'}</p>
+      <p class="small muted">영상과 음성은 저장하지 않고 누가 언제 연결했는지만 기록합니다. 단말 화면에도 연결 중이라고 표시됩니다. 한 번에 10분까지 볼 수 있습니다.${micAllowed ? '' : ' 단말 소리 듣기는 기능 설정에서 켤 수 있습니다.'}</p>
     </div></dialog>`);
     document.body.appendChild(dlg);
     const $ = (s) => dlg.querySelector(s);

@@ -30,12 +30,15 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** 화면 조각을 코드로 만드는 도우미. 웹 관리자의 잉크색·흰 바탕 스타일을 따른다. */
+/** 화면 조각을 코드로 만드는 도우미. 색은 웹 관리자, 출입 단말과 같다. */
 public final class Ui {
-    public static final int FG = 0xFF111827, MUTED = 0xFF6B7280, LINE = 0xFFE5E7EB, LINE_STRONG = 0xFFD1D5DB;
-    public static final int SUNKEN = 0xFFF5F6F8, BG = 0xFFF5F6F8, SURFACE = 0xFFFFFFFF;
-    public static final int OK = 0xFF15803D, OK_SOFT = 0xFFECFDF3, WARN = 0xFFB45309, WARN_SOFT = 0xFFFFF7ED;
-    public static final int BAD = 0xFFB91C1C, BAD_SOFT = 0xFFFEF2F2, MASTER = 0xFFF0A500, MASTER_INK = 0xFF1B1400, LINK = 0xFF1D4ED8;
+    public static final int FG = 0xFF1D2731, MUTED = 0xFF56626E, LINE = 0xFFD6DCE2, LINE_STRONG = 0xFFA9B3BD;
+    public static final int ACCENT = 0xFF0070C0, ACCENT_DARK = 0xFF005A9C, ACCENT_SOFT = 0xFFE8F2FA;
+    public static final int SUNKEN = 0xFFF3F5F7, BG = 0xFFFFFFFF, SURFACE = 0xFFFFFFFF;
+    public static final int OK = 0xFF08764D, WARN = 0xFF955C13;
+    public static final int BAD = 0xFFB73734, BAD_SOFT = 0xFFFBEEED, MASTER = 0xFFF0A500, MASTER_INK = 0xFF1B1400, LINK = ACCENT_DARK;
+    /** 모서리 둥글기(dp). 버튼, 입력칸, 상자가 모두 같다. */
+    public static final int RADIUS = 4;
 
     private static final ExecutorService POOL = Executors.newCachedThreadPool();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -117,9 +120,10 @@ public final class Ui {
 
     public static TextView small(Context c, CharSequence s) { return text(c, s, 13, MUTED); }
 
-    public static TextView mono(Context c, CharSequence s, float sp, int color) {
+    /** 자릿수가 흔들리지 않는 숫자 (시각, 남은 시간, 입력 코드). */
+    public static TextView num(Context c, CharSequence s, float sp, int color) {
         TextView t = text(c, s, sp, color);
-        t.setTypeface(Typeface.MONOSPACE);
+        t.setFontFeatureSettings("tnum");
         return t;
     }
 
@@ -138,7 +142,7 @@ public final class Ui {
     /** 흰 카드 (웹의 .panel). */
     public static LinearLayout card(Context c) {
         LinearLayout l = vbox(c);
-        l.setBackground(box(SURFACE, LINE, 10, c));
+        l.setBackground(box(SURFACE, LINE, RADIUS, c));
         int p = dp(c, 14);
         l.setPadding(p, p, p, p);
         return l;
@@ -152,7 +156,7 @@ public final class Ui {
 
     public static void add(LinearLayout parent, View v, int topDp) { parent.addView(v, lp(parent.getContext(), topDp)); }
 
-    public static final int PRIMARY = 0, SECONDARY = 1, GOOD = 2, DANGER = 3, QUIET = 4;
+    public static final int PRIMARY = 0, SECONDARY = 1, DANGER = 2, QUIET = 3;
 
     public static Button button(Context c, String label, int kind) {
         Button b = new Button(c);
@@ -167,14 +171,13 @@ public final class Ui {
         b.setPadding(dp(c, 14), 0, dp(c, 14), 0);
         int fill, fg, stroke;
         switch (kind) {
-            case GOOD: fill = OK; fg = Color.WHITE; stroke = 0; break;
             case DANGER: fill = BAD; fg = Color.WHITE; stroke = 0; break;
             case SECONDARY: fill = SURFACE; fg = FG; stroke = LINE_STRONG; break;
             case QUIET: fill = 0x00000000; fg = LINK; stroke = 0; break;
-            default: fill = FG; fg = Color.WHITE; stroke = 0;
+            default: fill = ACCENT; fg = Color.WHITE; stroke = 0;
         }
-        b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{0xFF9CA3AF, fg}));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), box(fill, stroke, 8, c), null));
+        b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{0xFFA9B3BD, fg}));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), box(fill, stroke, RADIUS, c), null));
         return b;
     }
 
@@ -188,12 +191,19 @@ public final class Ui {
         return b;
     }
 
-    /** 상태 배지 (웹의 .pill). */
-    public static TextView pill(Context c, String s, int fg, int bg) {
-        TextView t = text(c, s, 12, fg);
+    /** 상태 글자 (웹의 .state). 바탕 없이 색으로만 구분한다. */
+    public static TextView state(Context c, String s, int color) {
+        TextView t = text(c, s, 13, color);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setBackground(box(bg, 0, 999, c));
-        t.setPadding(dp(c, 8), dp(c, 2), dp(c, 8), dp(c, 2));
+        return t;
+    }
+
+    /** 바탕색이 있는 딱지. 마스터 QR과 실시간 연결 표시에만 쓴다. */
+    public static TextView tag(Context c, String s, int fg, int bg) {
+        TextView t = state(c, s, fg);
+        t.setTextSize(12);
+        t.setBackground(box(bg, 0, 2, c));
+        t.setPadding(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1));
         return t;
     }
 
@@ -205,7 +215,7 @@ public final class Ui {
 
     public static View banner(Context c, String s, boolean alert) {
         TextView t = text(c, s, 14, alert ? BAD : FG);
-        t.setBackground(box(alert ? BAD_SOFT : SUNKEN, alert ? 0xFFFECACA : LINE, 10, c));
+        t.setBackground(box(alert ? BAD_SOFT : SUNKEN, alert ? 0xFFE8C4C2 : LINE, RADIUS, c));
         int p = dp(c, 12);
         t.setPadding(p, p, p, p);
         return t;
@@ -228,7 +238,7 @@ public final class Ui {
         e.setTextSize(15);
         e.setTextColor(FG);
         e.setSingleLine(true);
-        e.setBackground(box(SURFACE, LINE_STRONG, 8, c));
+        e.setBackground(box(SURFACE, LINE_STRONG, RADIUS, c));
         int p = dp(c, 10);
         e.setPadding(p, p, p, p);
         return e;
@@ -246,7 +256,6 @@ public final class Ui {
     public static EditText number(Context c, int value) {
         EditText e = input(c, String.valueOf(value), "");
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
-        e.setTypeface(Typeface.MONOSPACE);
         return e;
     }
 
@@ -266,7 +275,7 @@ public final class Ui {
         a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         s.setAdapter(a);
         if (selected >= 0 && selected < labels.size()) s.setSelection(selected);
-        s.setBackground(box(SURFACE, LINE_STRONG, 8, c));
+        s.setBackground(box(SURFACE, LINE_STRONG, RADIUS, c));
         s.setPadding(dp(c, 4), dp(c, 6), dp(c, 4), dp(c, 6));
         return s;
     }

@@ -88,7 +88,7 @@ public class LiveActivity extends Activity {
         msg.setGravity(Gravity.CENTER);
         msg.setPadding(p, p, p, p);
         screen.addView(msg, new FrameLayout.LayoutParams(-1, -1));
-        badge = Ui.pill(this, "LIVE", Color.WHITE, 0xE6B91C1C);
+        badge = Ui.tag(this, "연결 중", Color.WHITE, Ui.BAD);
         badge.setVisibility(View.GONE);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         bp.setMargins(Ui.dp(this, 10), Ui.dp(this, 10), 0, 0);
@@ -118,7 +118,7 @@ public class LiveActivity extends Activity {
         bar.addView(status);
         Ui.add(root, bar, 12);
 
-        Ui.add(root, Ui.small(this, "영상과 음성은 저장하지 않습니다. 연결하는 동안 단말 화면에 관리자 연결 중 표시가 나오고, 누가 언제 연결했는지만 기록에 남습니다. 한 번에 최대 10분까지 연결됩니다."
+        Ui.add(root, Ui.small(this, "영상과 음성은 저장하지 않고 누가 언제 연결했는지만 기록합니다. 단말 화면에도 연결 중이라고 표시됩니다. 한 번에 10분까지 볼 수 있습니다."
                 + (micAllowed ? "" : " 단말 소리 듣기는 기능 설정에서 켤 수 있습니다.")), 12);
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -218,7 +218,7 @@ public class LiveActivity extends Activity {
     private void setListen(boolean on) {
         listening = on;
         listenBtn.setText(on ? "듣기 끄기" : "단말 소리 듣기");
-        listenBtn.setBackground(Ui.box(on ? Ui.BAD : Ui.FG, 0, 8, this));
+        listenBtn.setBackground(Ui.box(on ? Ui.BAD : Ui.ACCENT, 0, Ui.RADIUS, this));
         if (on) startPlayer();
         else playQueue.clear();
         sendJson("{\"t\":\"mic\",\"on\":" + on + "}");
@@ -311,7 +311,7 @@ public class LiveActivity extends Activity {
         talking = false;
         if (talkBtn != null) {
             talkBtn.setText("말하기");
-            talkBtn.setBackground(Ui.box(Ui.FG, 0, 8, this));
+            talkBtn.setBackground(Ui.box(Ui.ACCENT, 0, Ui.RADIUS, this));
         }
     }
 

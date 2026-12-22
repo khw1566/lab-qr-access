@@ -37,7 +37,7 @@ public class DevicesScreen extends Screen {
     }
 
     private View build(JSONObject o, JSONArray rooms, JSONArray lives) {
-        LinearLayout root = page("출입 단말", "출입문 보드(JC1060P470)를 등록하고 단말 키를 발급합니다. 보드는 1분마다 신호를 보내고, 원격 열기 요청은 바로 받습니다.");
+        LinearLayout root = page("출입 단말", "단말은 1분마다 신호를 보냅니다. 3분 넘게 신호가 없으면 연결 끊김으로 표시됩니다.");
         long now = Fmt.ms(o, "server_time");
         JSONArray devs = o.optJSONArray("devices");
         if (devs == null || devs.length() == 0) Ui.add(root, Ui.empty(a, "등록된 단말이 없습니다."), 14);
@@ -64,7 +64,8 @@ public class DevicesScreen extends Screen {
         if (newKey != null) {
             LinearLayout kb = Ui.vbox(a);
             kb.addView(Ui.text(a, "단말 키는 지금 한 번만 보입니다. menuconfig의 Lab Door Config > Device key에 넣으세요. 서버 주소는 " + api.base() + " 입니다.", 14, Ui.FG));
-            TextView key = Ui.mono(a, newKey, 14, Ui.FG);
+            TextView key = Ui.text(a, newKey, 14, Ui.FG);
+            key.setTypeface(android.graphics.Typeface.MONOSPACE); // 0과 O를 구별해야 한다
             key.setTextIsSelectable(true);
             key.setBackground(Ui.box(Ui.SUNKEN, Ui.LINE, 8, a));
             int p = Ui.dp(a, 10);
@@ -119,8 +120,8 @@ public class DevicesScreen extends Screen {
         nm.addView(Ui.bold(a, d.optString("name"), 16));
         nm.addView(Ui.small(a, d.optString("room_name")));
         head.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
-        head.addView(!active ? Ui.pill(a, "키 폐기", Ui.BAD, Ui.BAD_SOFT)
-                : Ui.pill(a, online ? "연결됨" : "연결 끊김", online ? Ui.OK : Ui.MUTED, online ? Ui.OK_SOFT : Ui.SUNKEN));
+        head.addView(!active ? Ui.state(a, "키 폐기", Ui.BAD)
+                : Ui.state(a, online ? "연결됨" : "연결 끊김", online ? Ui.OK : Ui.MUTED));
         c.addView(head);
         Ui.add(c, Ui.small(a, seen > 0 ? "마지막 신호 " + Fmt.ago(seen) : "연결된 적 없음"), 4);
         int id = d.optInt("id");

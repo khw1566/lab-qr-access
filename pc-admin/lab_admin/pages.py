@@ -41,6 +41,7 @@ class Page(QWidget):
         self.h_desc = QLabel(self.desc)
         self.h_desc.setProperty("muted", True)
         self.h_desc.setWordWrap(True)
+        self.h_desc.setVisible(bool(self.desc))
         tl.addWidget(self.h_desc)
         head.addLayout(tl, 1)
         self.tools = QHBoxLayout()
@@ -145,8 +146,7 @@ def panel() -> QFrame:
 # ---------- 원격 열기·실시간 보기 (현황·단말 화면 공용) ----------
 def remote_open(page: Page, dev_id: int, name: str, button: QPushButton):
     if not confirm(page, f"{name} 문을 열까요?",
-                   "단말의 릴레이가 작동해 출입문이 열리고, 단말 화면에 관리자 원격 열림 안내가 나옵니다. "
-                   "출입 기록에 남습니다.", ok="문 열기"):
+                   "출입문이 바로 열립니다. 출입 기록에 원격 열기로 남습니다.", ok="문 열기"):
         return
     label = button.text()
     button.setEnabled(False)
@@ -217,12 +217,12 @@ class OverviewPage(Page):
             ("pending_reservations", "승인 대기 신청", "requests"),
             ("pending_special", "특별 출입 대기", "special"),
             ("pending_users", "가입 대기", "users"),
-            ("active_now", "지금 이용 중인 예약", None),
-            ("today", "오늘 출입 허용 / 거부", "logs"),
+            ("active_now", "지금 이용 중", None),
+            ("today", "오늘 출입", "logs"),
         ]):
             b = QPushButton()
             b.setProperty("stat", True)
-            b.setMinimumHeight(86)
+            b.setMinimumHeight(60)
             if target:
                 b.setCursor(Qt.PointingHandCursor)
                 b.clicked.connect(lambda _=False, t=target: self.win.go(t))
@@ -239,11 +239,12 @@ class OverviewPage(Page):
 
     def render(self, o):
         self.h_desc.setText(f"{f_dt(o['server_time'])} 기준")
+        self.h_desc.setVisible(True)
         self.set_banner("긴급 잠금이 켜져 있어 학생 QR이 모두 거부됩니다. 기능 설정에서 해제하세요." if o.get("lockdown") else None)
         vals = {k: str(o.get(k, 0)) for k in ("pending_reservations", "pending_special", "pending_users", "active_now")}
-        vals["today"] = f"{o['granted_today']} / {o['denied_today']}"
+        vals["today"] = f"{o['granted_today']}회" + (f", 거부 {o['denied_today']}회" if o["denied_today"] else "")
         for k, (b, label) in self.cards.items():
-            b.setText(f"{vals[k]}\n{label}")
+            b.setText(f"{label}\n{vals[k]}")
             attn = k.startswith("pending") and o.get(k)
             b.setProperty("attn", bool(attn))
             b.style().polish(b)
@@ -253,7 +254,7 @@ class OverviewPage(Page):
             self.table.setItem(r, 0, cell(d["name"]))
             self.table.setItem(r, 1, cell(d["room_name"]))
             self.table.setItem(r, 2, cell("연결됨" if d["online"] else "연결 끊김",
-                                          color="#15803d" if d["online"] else "#6b7280"))
+                                          color="#08764d" if d["online"] else "#56626e"))
             self.table.setItem(r, 3, cell(f"마지막 신호 {ago(d['last_seen_at'], o['server_time'])}"
                                           if d["last_seen_at"] else "아직 연결된 적 없음"))
             ob = btn("원격 열기", kind="primary")
@@ -269,7 +270,7 @@ class OverviewPage(Page):
 # ======================================================================
 class RequestsPage(Page):
     title = "이용 신청 승인"
-    desc = "승인하면 학생 화면에 출입 QR이 열립니다."
+    desc = ""
     filt = "pending"
 
     def build(self):
@@ -303,7 +304,7 @@ class RequestsPage(Page):
             sub = " · ".join(x for x in [r.get("department"), r.get("phone")] if x)
             self.table.setItem(i, 0, cell(who + (f"\n{sub}" if sub else "")))
             self.table.setItem(i, 1, cell(r["room_name"]))
-            self.table.setItem(i, 2, cell(f_range(r["start_at"], r["end_at"]) + "\n" + PRINTER_TYPE.get(r.get("printer_type"), ""), mono=True))
+            self.table.setItem(i, 2, cell(f_range(r["start_at"], r["end_at"]) + "\n" + PRINTER_TYPE.get(r.get("printer_type"), "")))
             self.table.setItem(i, 3, cell(r.get("advisor_name") or "-"))
             purpose = r.get("purpose") or ""
             if r.get("reject_reason"):
@@ -316,7 +317,7 @@ class RequestsPage(Page):
                 bs.append(btn("서명 보기", lambda _=False, r=r: self.show_sig(r)))
             if r["status"] == "pending":
                 bs.append(btn("승인", lambda _=False, r=r: self.act(
-                    lambda: self.api.post(f"/api/admin/reservations/{r['id']}/approve"), "승인했습니다."), "ok"))
+                    lambda: self.api.post(f"/api/admin/reservations/{r['id']}/approve"), "승인했습니다."), "primary"))
             if r["status"] != "rejected":
                 bs.append(btn("승인 취소" if r["status"] == "approved" else "반려", lambda _=False, r=r: self.reject(r)))
             self.table.setCellWidget(i, 5, actions_cell(bs))
@@ -340,7 +341,7 @@ class RequestsPage(Page):
             d.setWindowTitle(f"지도교수 서명 · {s.get('advisor_name') or ''}")
             lay = QVBoxLayout(d)
             img = QLabel()
-            img.setStyleSheet("background:#fff;border-radius:8px;padding:8px")
+            img.setStyleSheet("background:#fff;border-radius:4px;padding:8px")
             img.setPixmap(pm.scaledToWidth(min(560, max(200, pm.width())), Qt.SmoothTransformation) if not pm.isNull() else pm)
             lay.addWidget(img)
             bb = QDialogButtonBox(QDialogButtonBox.Close)
@@ -374,8 +375,7 @@ def _special_time(r):
 
 class SpecialPage(Page):
     title = "특별 출입신청"
-    desc = ("승인하면 학생에게 전용 출입 QR이 발급됩니다. 승인 후 24시간 안에 첫 출입해야 하며, "
-            "첫 출입부터 30분 동안 재출입할 수 있습니다.")
+    desc = "승인 후 24시간 안에 들어와야 하고, 첫 출입부터 30분 동안 다시 드나들 수 있습니다."
     filt = "pending"
 
     def build(self):
@@ -414,7 +414,7 @@ class SpecialPage(Page):
             self.table.setItem(i, 3, cell(f"{_special_state(r, now)}\n{_special_time(r)}"))
             bs = []
             if r["status"] == "pending":
-                bs.append(btn("승인·키 발급", lambda _=False, r=r: self.op(r, "approve"), "ok"))
+                bs.append(btn("승인", lambda _=False, r=r: self.op(r, "approve"), "primary"))
                 bs.append(btn("반려", lambda _=False, r=r: self.op(r, "reject")))
             elif r["status"] == "approved" and _special_end(r) > now:
                 bs.append(btn("승인 취소", lambda _=False, r=r: self.op(r, "revoke")))
@@ -425,7 +425,7 @@ class SpecialPage(Page):
     def op(self, r, op):
         reason = ""
         if op == "approve":
-            if not confirm(self, "특별 출입을 승인할까요?", "첫 출입부터 30분간 재출입 가능한 출입증을 발급합니다.", ok="승인·발급"):
+            if not confirm(self, "특별 출입을 승인할까요?", "첫 출입부터 30분간 재출입 가능한 출입증을 발급합니다.", ok="승인"):
                 return
         else:
             reason = ask_text(self, "특별 출입을 반려할까요?" if op == "reject" else "특별 출입 승인을 취소할까요?",
@@ -434,13 +434,14 @@ class SpecialPage(Page):
                               multiline=True, danger=True)
             if reason is None:
                 return
-        self.act(lambda: self.api.post(f"/api/admin/special-requests/{r['id']}/{op}", {"reason": reason}), "처리했습니다.")
+        self.act(lambda: self.api.post(f"/api/admin/special-requests/{r['id']}/{op}", {"reason": reason}),
+                 {"approve": "승인했습니다.", "reject": "반려했습니다.", "revoke": "승인을 취소했습니다."}[op])
 
 
 # ======================================================================
 class UsersPage(Page):
     title = "사용자"
-    desc = "학번·이름으로 검색하고 계정 정보와 비밀번호를 관리합니다."
+    desc = ""
     filt, q, page = "all", "", 1
 
     def build(self):
@@ -449,7 +450,7 @@ class UsersPage(Page):
         self.body_lay.addLayout(self.seg_box)
         row = QHBoxLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText("학번 또는 이름의 일부 입력")
+        self.search.setPlaceholderText("아이디 또는 이름의 일부 입력")
         self.search.setMaxLength(100)
         self.search.returnPressed.connect(self.do_search)
         row.addWidget(self.search, 1)
@@ -458,9 +459,9 @@ class UsersPage(Page):
         self.total = muted("")
         row.addWidget(self.total)
         self.body_lay.addLayout(row)
-        self.hint = muted("이전에 반려한 가입 정보는 이용 이력이 없으면 삭제할 수 있습니다. 삭제하면 해당 학번으로 다시 가입할 수 있습니다.")
+        self.hint = muted("이전에 반려한 가입 정보는 이용 이력이 없으면 삭제할 수 있습니다. 삭제하면 해당 아이디로 다시 가입할 수 있습니다.")
         self.body_lay.addWidget(self.hint)
-        self.table = make_table(["이름", "학번", "학부(과)·연락처", "권한", "상태·가입일", ""], stretch=5)
+        self.table = make_table(["이름", "아이디", "학부(과)·연락처", "권한", "상태·가입일", ""], stretch=5)
         self.body_lay.addWidget(self.table, 1)
         self.empty = muted("해당하는 사용자가 없습니다.")
         self.body_lay.addWidget(self.empty)
@@ -514,19 +515,19 @@ class UsersPage(Page):
         for i, u in enumerate(users):
             this = u["id"] == me.get("id")
             self.table.setItem(i, 0, cell(u["name"] + (" (나)" if this else "")))
-            self.table.setItem(i, 1, cell(u["student_no"], mono=True))
+            self.table.setItem(i, 1, cell(u["student_no"]))
             self.table.setItem(i, 2, cell(f"{u.get('department') or '-'}\n{u.get('phone') or '-'}"))
             self.table.setItem(i, 3, cell("관리자" if u["role"] == "admin" else "학생",
-                                          color="#b45309" if u["role"] == "admin" else None))
+                                          color="#955c13" if u["role"] == "admin" else None))
             consent = f"개인정보 동의 {f_date(u['privacy_consent_at'])}" if u.get("privacy_consent_at") else "개인정보 동의 기록 없음"
             self.table.setItem(i, 4, cell(f"{USER_STATUS.get(u['status'], u['status'])}\n{f_date(u['created_at'])} 가입\n{consent}"))
             bs = [btn("정보 수정", lambda _=False, u=u: self.edit(u)),
                   btn("비밀번호 변경", lambda _=False, u=u: self.password(u))]
             if u["status"] == "active":
-                bs.append(btn("출입권한 부여", lambda _=False, u=u: self.grant(u), "ok"))
+                bs.append(btn("출입권한 부여", lambda _=False, u=u: self.grant(u)))
             if u["status"] != "active":
                 bs.append(btn("가입 승인" if u["status"] == "pending" else "정지 해제",
-                              lambda _=False, u=u: self.op(u, "activate"), "ok"))
+                              lambda _=False, u=u: self.op(u, "activate"), "primary"))
             if u["status"] == "active" and not this:
                 if u["role"] == "admin":
                     bs.append(btn("관리자 해제", lambda _=False, u=u: self.op(u, "make-student")))
@@ -544,7 +545,7 @@ class UsersPage(Page):
     def op(self, u, op):
         body = None
         if op in ("reject", "release"):
-            text = f"{u['name']} ({u['student_no']})의 가입 정보를 삭제합니다. 해당 학번으로 다시 가입할 수 있습니다."
+            text = f"{u['name']} ({u['student_no']})의 가입 정보를 삭제합니다. 해당 아이디로 다시 가입할 수 있습니다."
             if op == "reject":
                 text += " 신청자가 기존 비밀번호로 로그인하면 관리자 멘트를 확인할 수 있습니다."
                 reason = ask_text(self, "가입을 반려할까요?", text, "관리자 멘트 (선택, 200자 이내)", ok="반려",
@@ -558,13 +559,13 @@ class UsersPage(Page):
             return
         if op == "make-admin" and not confirm(self, "관리자로 지정할까요?", "관리자는 모든 설정을 바꾸고 마스터 QR을 발급할 수 있습니다.", ok="지정"):
             return
-        msg = "가입 정보를 삭제했습니다. 해당 학번으로 다시 가입할 수 있습니다." if op in ("reject", "release") else "변경했습니다."
+        msg = "가입 정보를 삭제했습니다. 해당 아이디로 다시 가입할 수 있습니다." if op in ("reject", "release") else "변경했습니다."
         self.act(lambda: self.api.post(f"/api/admin/users/{u['id']}/{op}", body), msg)
 
     def edit(self, u):
         b = edit_record(self, "사용자 정보 수정", [
             {"key": "name", "label": "이름", "value": u["name"], "max": 30, "required": True},
-            {"key": "student_no", "label": "학번", "value": u["student_no"], "max": 20, "required": True},
+            {"key": "student_no", "label": "아이디", "value": u["student_no"], "max": 20, "required": True},
             {"key": "department", "label": "학부(과)", "value": u.get("department"), "max": 80},
             {"key": "phone", "label": "연락처", "value": u.get("phone"), "max": 30},
         ])
@@ -576,21 +577,20 @@ class UsersPage(Page):
         d.setWindowTitle("비밀번호 변경")
         lay = QVBoxLayout(d)
         lay.addWidget(QLabel(f"<b>{esc(u['name'])}</b> · {esc(u['student_no'])}"))
-        lay.addWidget(muted("기존 비밀번호는 복원할 수 없는 방식으로 저장되어 열람할 수 없습니다. "
-                            "변경하면 이 계정의 기존 로그인 세션이 해제됩니다."))
+        lay.addWidget(muted("기존 비밀번호는 볼 수 없습니다. 변경하면 이 계정은 모든 기기에서 로그아웃됩니다."))
         form = QFormLayout()
         p1, p2 = QLineEdit(), QLineEdit()
         for p in (p1, p2):
             p.setEchoMode(QLineEdit.Password)
             p.setMaxLength(128)
-        form.addRow("새 비밀번호 (8~128자)", p1)
+        form.addRow("새 비밀번호 (8자 이상)", p1)
         form.addRow("새 비밀번호 확인", p2)
         lay.addLayout(form)
         show = QCheckBox("입력한 새 비밀번호 표시")
         show.toggled.connect(lambda on: [p.setEchoMode(QLineEdit.Normal if on else QLineEdit.Password) for p in (p1, p2)])
         lay.addWidget(show)
         errl = QLabel()
-        errl.setStyleSheet("color:#b91c1c")
+        errl.setStyleSheet("color:#b73734")
         errl.hide()
         lay.addWidget(errl)
         bb = QDialogButtonBox()
@@ -646,8 +646,7 @@ class UsersPage(Page):
         d.setWindowTitle("출입권한 부여")
         lay = QVBoxLayout(d)
         lay.addWidget(QLabel(f"<b>{esc(u['name'])}</b> · {esc(u['student_no'])}"))
-        lay.addWidget(muted("이용 신청과 승인을 대신 처리합니다. 기간 안의 날마다 같은 시간대로 승인된 이용 건이 만들어지고, "
-                            "사용자는 출입증 탭에서 QR을 열 수 있습니다."))
+        lay.addWidget(muted("신청 없이 바로 승인된 이용을 만듭니다. 기간 안의 날마다 같은 시간대가 적용됩니다."))
         form = QFormLayout()
         room = QComboBox()
         for x in rooms:
@@ -676,7 +675,7 @@ class UsersPage(Page):
         form.addRow("사유 (사용자에게 보임)", purpose)
         lay.addLayout(form)
         errl = QLabel()
-        errl.setStyleSheet("color:#b91c1c")
+        errl.setStyleSheet("color:#b73734")
         errl.setWordWrap(True)
         errl.hide()
         lay.addWidget(errl)
@@ -721,7 +720,7 @@ class UsersPage(Page):
 # ======================================================================
 class MastersPage(Page):
     title = "마스터 QR"
-    desc = "예약 없이 출입문을 여는 관리자용 QR입니다. 출입 단말 펌웨어 변경 없이 바로 쓸 수 있습니다."
+    desc = "예약 없이 출입문을 여는 관리자용 QR입니다."
 
     def build(self):
         self.tools.addWidget(btn("새로고침", self.load))
@@ -787,8 +786,8 @@ class MastersPage(Page):
         for i, m in enumerate(self.masters):
             dead = m["revoked"] or m["expires_at"] < now
             state = "폐기" if m["revoked"] else "기간 끝" if m["expires_at"] < now else ("인쇄용 고정" if m["mode"] == "static" else "화면용 5분")
-            self.table.setItem(i, 0, cell(m["label"], color="#9ca3af" if dead else None))
-            self.table.setItem(i, 1, cell(state, color="#b91c1c" if dead else "#b45309"))
+            self.table.setItem(i, 0, cell(m["label"], color="#8a95a0" if dead else None))
+            self.table.setItem(i, 1, cell(state, color="#b73734" if dead else "#955c13"))
             self.table.setItem(i, 2, cell(f"{m.get('room_name') or '모든 실습실'}\n{f_dt(m['expires_at'])}까지"))
             used = f"사용 {m['use_count']}회" + (f" · 마지막 {ago(m['last_used_at'], now)}" if m.get("last_used_at") else "")
             self.table.setItem(i, 3, cell(f"{used}\n발급 {m.get('created_by_name') or '-'}"))
@@ -844,14 +843,14 @@ class MastersPage(Page):
 # ======================================================================
 class EquipmentPage(Page):
     title = "장비 상태"
-    desc = "장비를 누르면 사용 가능 ↔ 점검 중이 바뀝니다. 첫 화면 배치도와 신청 화면에 바로 반영됩니다."
+    desc = "장비를 누르면 사용 가능과 점검 중이 서로 바뀌고, 첫 화면과 신청 화면에 바로 반영됩니다."
 
     def build(self):
         self.tools.addWidget(btn("새로고침", self.load))
         self.grid_box = QVBoxLayout()
         self.body_lay.addLayout(self.grid_box)
-        legend = QLabel("<span style='color:#15803d'>■</span> 사용 가능 &nbsp; <span style='color:#b91c1c'>■</span> 점검 중"
-                        " &nbsp; <span style='color:#9ca3af'>■</span> 별도 관리 (신청 불가)")
+        legend = QLabel("<span style='color:#08764d'>■</span> 사용 가능 &nbsp; <span style='color:#b73734'>■</span> 점검 중"
+                        " &nbsp; <span style='color:#8a95a0'>■</span> 별도 관리 (신청 불가)")
         self.body_lay.addWidget(legend)
         self.body_lay.addStretch(1)
         self.down: set = set()
@@ -899,7 +898,7 @@ class EquipmentPage(Page):
 # ======================================================================
 class RoomsPage(Page):
     title = "실습실·자동 승인"
-    desc = "실습실별 운영 여부와 자동 승인 기준을 정합니다."
+    desc = ""
 
     def build(self):
         self.tools.addWidget(btn("실습실 추가", self.add))
@@ -924,7 +923,7 @@ class RoomsPage(Page):
         name.setMaxLength(40)
         enabled = QCheckBox("운영 중")
         enabled.setChecked(bool(r["enabled"]))
-        auto = QCheckBox("자동 승인 — 아래 기준에 맞는 신청은 관리자 확인 없이 바로 승인합니다.")
+        auto = QCheckBox("자동 승인: 아래 기준에 맞는 신청은 관리자 확인 없이 바로 승인합니다.")
         auto.setChecked(bool(r["auto_approve"]))
 
         def spin(v, lo, hi, step=1):
@@ -967,8 +966,7 @@ class RoomsPage(Page):
 # ======================================================================
 class DevicesPage(Page):
     title = "출입 단말"
-    desc = ("출입문 보드(JC1060P470)를 등록하고 단말 키를 발급합니다. 보드는 1분마다 신호를 보내고, "
-            "원격 열기 요청은 바로 받습니다.")
+    desc = ("단말은 1분마다 신호를 보냅니다. 3분 넘게 신호가 없으면 연결 끊김으로 표시됩니다.")
 
     def build(self):
         self.tools.addWidget(btn("새로고침", self.load))
@@ -1031,7 +1029,7 @@ class DevicesPage(Page):
             self.table.setItem(i, 0, cell(dv["name"]))
             self.table.setItem(i, 1, cell(dv["room_name"]))
             self.table.setItem(i, 2, cell(("연결됨" if online else "연결 끊김") if dv["active"] else "키 폐기",
-                                          color="#15803d" if online else "#b91c1c" if not dv["active"] else "#6b7280"))
+                                          color="#08764d" if online else "#b73734" if not dv["active"] else "#56626e"))
             self.table.setItem(i, 3, cell(ago(dv["last_seen_at"], now) if dv["last_seen_at"] else "연결된 적 없음"))
             bs = []
             if dv["active"]:
@@ -1087,7 +1085,7 @@ class DevicesPage(Page):
 # ======================================================================
 class LogsPage(Page):
     title = "출입 기록"
-    desc = "한국 시간 기준으로 조회합니다. 최신순이 기본이며, 과거 기록도 페이지를 넘겨 볼 수 있습니다."
+    desc = ""
 
     def build(self):
         self.tools.addWidget(btn("CSV로 저장", self.export))
@@ -1108,10 +1106,10 @@ class LogsPage(Page):
             self.f_result.addItem(t, v)
         self.f_room, self.f_dev = QComboBox(), QComboBox()
         self.f_order = QComboBox()
-        self.f_order.addItem("최신순 (내림차순)", "desc")
-        self.f_order.addItem("오래된순 (오름차순)", "asc")
+        self.f_order.addItem("최신순", "desc")
+        self.f_order.addItem("오래된순", "asc")
         self.f_q = QLineEdit()
-        self.f_q.setPlaceholderText("이름·학번·마스터 QR 이름")
+        self.f_q.setPlaceholderText("이름·아이디·마스터 QR 이름")
         self.f_q.setMaxLength(100)
         self.f_q.returnPressed.connect(self.apply)
         cols = [(self.use_from, self.f_from), (self.use_to, self.f_to), (QLabel("출입 결과"), self.f_result),
@@ -1192,7 +1190,7 @@ class LogsPage(Page):
             combo.blockSignals(False)
         logs, total, page, pages, size = data["logs"], data["total"], data["page"], data["pages"], data["page_size"]
         self.filters["page"] = page
-        self.count.setText(f"총 {total}건" + (f" · {(page - 1) * size + 1}–{min(page * size, total)}건" if total else ""))
+        self.count.setText(f"총 {total}건" + (f" · {(page - 1) * size + 1}~{min(page * size, total)}건" if total else ""))
         self.pinfo.setText(f"{page} / {pages} 페이지")
         self.prev.setEnabled(page > 1)
         self.next.setEnabled(page < pages)
@@ -1201,9 +1199,9 @@ class LogsPage(Page):
         self.table.setRowCount(len(logs))
         self.logs = logs
         for i, l in enumerate(logs):
-            self.table.setItem(i, 0, cell(f_dts(l["at"]), mono=True))
+            self.table.setItem(i, 0, cell(f_dts(l["at"])))
             ok = l["result"] == "granted"
-            self.table.setItem(i, 1, cell("허용" if ok else "거부", color="#15803d" if ok else "#b91c1c"))
+            self.table.setItem(i, 1, cell("허용" if ok else "거부", color="#08764d" if ok else "#b73734"))
             self.table.setItem(i, 2, cell(self.target(l)))
             reason = l.get("reason")
             self.table.setItem(i, 3, cell(REASON.get(reason, reason) if reason and reason != "master" else ""))
@@ -1238,7 +1236,7 @@ class LogsPage(Page):
         def ok(rows):
             with open(fn, "w", newline="", encoding="utf-8-sig") as f:
                 w = csv.writer(f)
-                w.writerow(["시각(KST)", "결과", "대상", "학번", "사유", "실습실", "단말"])
+                w.writerow(["시각(KST)", "결과", "대상", "아이디", "사유", "실습실", "단말"])
                 for l in rows:
                     reason = l.get("reason")
                     w.writerow([f_dts(l["at"]), "허용" if l["result"] == "granted" else "거부",
@@ -1258,18 +1256,18 @@ class FeaturesPage(Page):
     SWITCHES = {
         "lockdown": ("긴급 잠금", "켜면 모든 학생 QR이 거부됩니다. 마스터 QR은 계속 쓸 수 있습니다."),
         "master_qr_enabled": ("마스터 QR 사용", "끄면 발급된 마스터 QR로도 문이 열리지 않습니다."),
-        "live_view": ("단말 카메라 실시간 보기", "관리자가 출입 단말의 카메라 화면을 보고 단말 스피커로 말할 수 있습니다. 연결 중에는 단말 화면에 표시가 나오고, 영상은 저장하지 않습니다."),
-        "live_mic": ("단말 소리 듣기", "실시간 보기 중 단말 마이크 소리를 들을 수 있습니다. 녹음·저장하지 않습니다. 켜기 전에 출입문에 안내문을 붙여 주세요."),
+        "live_view": ("단말 카메라 실시간 보기", "단말 카메라를 보고 스피커로 말할 수 있습니다. 연결 중에는 단말 화면에 표시되고, 영상은 저장하지 않습니다."),
+        "live_mic": ("단말 소리 듣기", "실시간 보기 중 단말 주변 소리를 듣습니다. 녹음하지 않습니다. 켜기 전에 출입문에 안내문을 붙여 주세요."),
         "reservations_open": ("이용 신청 받기", "끄면 학생이 새 이용 신청을 할 수 없습니다. 이미 승인된 예약은 그대로입니다."),
         "weekend_open": ("주말 신청 받기", "끄면 토요일과 일요일은 달력에서 고를 수 없습니다."),
         "registration_open": ("새 가입 받기", "끄면 가입 화면에서 새 계정을 만들 수 없습니다."),
         "require_user_approval": ("가입 승인 필요", "켜면 관리자가 승인해야 새 계정으로 로그인할 수 있습니다."),
     }
     NUMBERS = {
-        "door_open_ms": ("문 열림 시간", "출입 허용 시 릴레이를 켜 두는 시간", "ms", 1000, 15000, 500),
+        "door_open_ms": ("문 열림 시간", "출입이 허용됐을 때 문을 열어 두는 시간", "ms", 1000, 15000, 500),
         "max_days_ahead": ("신청 가능 기간", "오늘부터 며칠 뒤까지 신청을 받을지", "일", 1, 90, 1),
         "print_open_hour": ("출력 시작 시각", "이 시각부터 이용을 신청할 수 있습니다", "시", 0, 23, 1),
-        "print_close_hour": ("출력 종료 시각", "이 시각까지 이용이 끝나야 합니다", "시", 1, 24, 1),
+        "print_close_hour": ("출력 종료 시각", "이용은 이 시각 전에 끝나야 합니다", "시", 1, 24, 1),
     }
     TEXTS = [
         ("site_name", "서비스 이름", "로그인 화면과 상단에 표시됩니다.", 30, False),
@@ -1311,10 +1309,10 @@ class FeaturesPage(Page):
                     ctl.setKeyboardTracking(False)
                     ctl.valueChanged.connect(lambda v, k=k: self.number(k, v))
                 self.w[k] = ctl
-                txt = QLabel(f"<b>{esc(t)}</b><br><span style='color:#6b7280'>{esc(desc)}</span>")
+                txt = QLabel(f"<b>{esc(t)}</b><br><span style='color:#56626e'>{esc(desc)}</span>")
                 txt.setWordWrap(True)
                 if k in ("lockdown", "live_mic"):
-                    txt.setText(f"<b style='color:#b91c1c'>{esc(t)}</b><br><span style='color:#6b7280'>{esc(desc)}</span>")
+                    txt.setText(f"<b style='color:#b73734'>{esc(t)}</b><br><span style='color:#56626e'>{esc(desc)}</span>")
                 g.addWidget(txt, r, 0)
                 g.addWidget(ctl, r, 1, Qt.AlignRight)
             self.body_lay.addWidget(box)
@@ -1322,7 +1320,7 @@ class FeaturesPage(Page):
         g = QGridLayout(box)
         g.setColumnStretch(1, 1)
         for r, (k, t, desc, mx, multi) in enumerate(self.TEXTS):
-            txt = QLabel(f"<b>{esc(t)}</b><br><span style='color:#6b7280'>{esc(desc)}</span>")
+            txt = QLabel(f"<b>{esc(t)}</b><br><span style='color:#56626e'>{esc(desc)}</span>")
             txt.setWordWrap(True)
             txt.setFixedWidth(260)
             if multi:

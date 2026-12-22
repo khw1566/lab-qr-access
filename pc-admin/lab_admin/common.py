@@ -56,8 +56,8 @@ def f_range(a, b) -> str:
     if not da or not db:
         return "-"
     if da.date() == db.date():
-        return f"{da:%Y-%m-%d} {da:%H:%M}–{db:%H:%M}"
-    return f"{da:%Y-%m-%d %H:%M} – {db:%Y-%m-%d %H:%M}"
+        return f"{da:%Y-%m-%d} {da:%H:%M}~{db:%H:%M}"
+    return f"{da:%Y-%m-%d %H:%M} ~ {db:%Y-%m-%d %H:%M}"
 
 
 def ago(ms, ref=None) -> str:

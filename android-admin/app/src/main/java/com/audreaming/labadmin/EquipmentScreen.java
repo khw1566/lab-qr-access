@@ -34,7 +34,7 @@ public class EquipmentScreen extends Screen {
     }
 
     private View build(JSONObject s, JSONObject config) {
-        LinearLayout root = page("장비 상태", "장비를 누르면 사용 가능 ↔ 점검 중이 바뀝니다. 첫 화면 배치도와 신청 화면에 바로 반영됩니다.");
+        LinearLayout root = page("장비 상태", "장비를 누르면 사용 가능과 점검 중이 서로 바뀌고, 첫 화면과 신청 화면에 바로 반영됩니다.");
         Set<String> down = new LinkedHashSet<>();
         JSONArray d = s.optJSONArray("printer_down");
         for (int i = 0; d != null && i < d.length(); i++) down.add(d.optString(i));
@@ -52,7 +52,7 @@ public class EquipmentScreen extends Screen {
             if ("replicator".equals(p.optString("type"))) { allRep++; if (up) okRep++; }
             if ("z18".equals(p.optString("type"))) { allZ++; if (up) okZ++; }
         }
-        Ui.add(root, Ui.text(a, "Replicator+ " + okRep + "/" + allRep + "대 사용 가능 · Z18 " + okZ + "/" + allZ + "대", 14, Ui.FG), 10);
+        Ui.add(root, Ui.text(a, "사용 가능: Replicator+ " + allRep + "대 중 " + okRep + "대, Z18 " + allZ + "대 중 " + okZ + "대", 14, Ui.FG), 10);
 
         for (Map.Entry<String, List<JSONObject>> e : rows.entrySet()) {
             String row = e.getKey();
@@ -64,11 +64,11 @@ public class EquipmentScreen extends Screen {
         }
 
         LinearLayout legend = Ui.hbox(a);
-        legend.addView(Ui.pill(a, "사용 가능", Ui.OK, Ui.OK_SOFT));
+        legend.addView(Ui.state(a, "사용 가능", Ui.OK));
         legend.addView(space());
-        legend.addView(Ui.pill(a, "점검 중", Ui.BAD, Ui.BAD_SOFT));
+        legend.addView(Ui.state(a, "점검 중", Ui.BAD));
         legend.addView(space());
-        legend.addView(Ui.pill(a, "별도 관리 (신청 불가)", Ui.MUTED, Ui.SUNKEN));
+        legend.addView(Ui.state(a, "별도 관리 (신청 불가)", Ui.MUTED));
         Ui.add(root, legend, 20);
         return root;
     }
@@ -79,10 +79,10 @@ public class EquipmentScreen extends Screen {
         boolean isDown = down.contains(id);
         LinearLayout t = Ui.vbox(a);
         t.setGravity(Gravity.CENTER);
-        int fill = !bookable ? Ui.SUNKEN : isDown ? Ui.BAD_SOFT : Ui.OK_SOFT;
-        int stroke = !bookable ? Ui.LINE : isDown ? 0xFFFCA5A5 : 0xFF86EFAC;
+        int fill = !bookable ? Ui.SUNKEN : isDown ? Ui.BAD_SOFT : Ui.SURFACE;
+        int stroke = !bookable ? Ui.LINE : isDown ? Ui.BAD : Ui.LINE_STRONG;
         int ink = !bookable ? Ui.MUTED : isDown ? Ui.BAD : Ui.OK;
-        t.setBackground(Ui.box(fill, stroke, 10, a));
+        t.setBackground(Ui.box(fill, stroke, Ui.RADIUS, a));
         t.setMinimumWidth(Ui.dp(a, 76));
         int pad = Ui.dp(a, 10);
         t.setPadding(pad, pad, pad, pad);

@@ -80,12 +80,12 @@ function renderNotificationDialog() {
     : permission === 'denied' ? '브라우저에서 알림이 차단되어 있습니다. 사이트 권한 설정에서 알림을 허용해 주세요.'
     : enabled && permission === 'granted' ? '브라우저 알림이 켜져 있습니다.' : '브라우저 알림이 꺼져 있습니다.';
   d.innerHTML = `<form method="dialog"><div class="row" style="justify-content:space-between"><h3>알림함</h3><button class="btn secondary sm" value="close">닫기</button></div>
-    <p class="small muted">${status} 사이트를 열어 둔 동안 약 30초 간격으로 새 알림을 확인합니다. 사이트를 닫은 동안의 알림은 다시 접속해 알림함에서 볼 수 있습니다.</p>
+    <p class="small muted">${status} 사이트를 열어 둔 동안에만 울리고, 놓친 알림은 여기에서 볼 수 있습니다.</p>
     <div class="row"><button class="btn secondary sm" type="button" data-toggle-notifications ${notificationEnabling || permission === 'unsupported' ? 'disabled' : ''}>${enabled && permission === 'granted' ? '브라우저 알림 끄기' : '브라우저 알림 켜기'}</button>
     <button class="btn quiet sm" type="button" data-refresh-notifications>새로고침</button></div>
     ${notificationError ? `<p class="small" role="alert">${esc(notificationError)}</p>` : ''}
     <div class="row" style="justify-content:space-between"><span class="small muted">읽지 않음 ${notificationData.unread}건 · 최근 50건</span><button class="btn quiet sm" type="button" data-read-notifications ${notificationData.unread ? '' : 'disabled'}>모두 읽음</button></div>
-    <div class="stack">${notificationData.notifications.length ? notificationData.notifications.map((n) => `<a class="panel" style="padding:12px;color:inherit;text-decoration:none;${n.id > notificationData.last_read_id ? 'border-left:3px solid var(--fg)' : ''}" href="${notificationTarget(n.href)}" data-notification-link>
+    <div class="stack">${notificationData.notifications.length ? notificationData.notifications.map((n) => `<a class="panel" style="padding:12px;color:inherit;text-decoration:none;${n.id > notificationData.last_read_id ? 'background:var(--accent-soft)' : ''}" href="${notificationTarget(n.href)}" data-notification-link>
       <b>${esc(n.title)}</b><p class="small" style="white-space:pre-wrap;margin-top:6px">${esc(n.body)}</p><span class="small muted">${fDT(n.created_at)}</span></a>`).join('') : '<p class="small muted">아직 알림이 없습니다.</p>'}</div></form>`;
 }
 async function toggleBrowserNotifications() {

@@ -11,7 +11,7 @@ public final class DeviceActions {
     /** 명령을 넣고 보드가 가져갔는지 1초마다 확인한다 (20초 안에 안 가져가면 서버가 취소). */
     public static void remoteOpen(MainActivity a, int id, String name, Button b) {
         Ui.confirm(a, name + " 문을 열까요?",
-                "단말의 릴레이가 작동해 출입문이 열리고, 단말 화면에 관리자 원격 열림 안내가 나옵니다. 출입 기록에 남습니다.",
+                "출입문이 바로 열립니다. 출입 기록에 원격 열기로 남습니다.",
                 "문 열기", false, () -> {
                     Api api = Api.get(a);
                     CharSequence label = b.getText();

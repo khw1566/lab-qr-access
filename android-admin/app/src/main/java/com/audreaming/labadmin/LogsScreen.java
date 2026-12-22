@@ -43,7 +43,7 @@ public class LogsScreen extends Screen {
     private View build(JSONObject o, JSONArray rooms, JSONArray devices) {
         page = o.optInt("page", 1);
         int pages = o.optInt("pages", 1), total = o.optInt("total"), size = o.optInt("page_size", 50);
-        LinearLayout root = page("출입 기록", "한국 시간 기준으로 조회합니다. 최신순이 기본이며, 과거 기록도 페이지를 넘겨 볼 수 있습니다.");
+        LinearLayout root = page("출입 기록", null);
 
         // 조회 조건
         LinearLayout form = Ui.card(a);
@@ -98,7 +98,7 @@ public class LogsScreen extends Screen {
         Ui.add(form, btns, 12);
         Ui.add(root, form, 12);
 
-        String range = total > 0 ? " · " + ((page - 1) * size + 1) + "–" + Math.min(page * size, total) + "건" : "";
+        String range = total > 0 ? " · " + ((page - 1) * size + 1) + "~" + Math.min(page * size, total) + "건" : "";
         Ui.add(root, pager("총 " + total + "건" + range, pages), 12);
 
         JSONArray logs = o.optJSONArray("logs");
@@ -120,8 +120,8 @@ public class LogsScreen extends Screen {
         r.setPadding(0, Ui.dp(a, 9), 0, Ui.dp(a, 9));
         LinearLayout top = Ui.hbox(a);
         boolean granted = "granted".equals(l.optString("result"));
-        top.addView(Ui.pill(a, granted ? "허용" : "거부", granted ? Ui.OK : Ui.BAD, granted ? Ui.OK_SOFT : Ui.BAD_SOFT));
-        TextView when = Ui.mono(a, "  " + Fmt.full(Fmt.ms(l, "at")), 13, Ui.MUTED);
+        top.addView(Ui.state(a, granted ? "허용" : "거부", granted ? Ui.OK : Ui.BAD));
+        TextView when = Ui.num(a, "  " + Fmt.full(Fmt.ms(l, "at")), 13, Ui.MUTED);
         top.addView(when);
         r.addView(top);
         String who;

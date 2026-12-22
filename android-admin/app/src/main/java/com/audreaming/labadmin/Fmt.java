@@ -49,7 +49,7 @@ public final class Fmt {
 
     public static String dt(long ms) { return date(ms) + " " + time(ms); }
 
-    public static String range(long a, long b) { return date(a) + " " + time(a) + "–" + time(b); }
+    public static String range(long a, long b) { return date(a) + " " + time(a) + "~" + time(b); }
 
     public static String isoDay(long ms) {
         Calendar c = cal(ms);

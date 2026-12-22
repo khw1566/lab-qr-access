@@ -51,7 +51,7 @@ public abstract class Screen {
         TextView n = Ui.bold(a, name, 16);
         l.addView(n);
         if (sub != null && !sub.isEmpty()) {
-            TextView s = Ui.mono(a, "  " + sub, 13, Ui.MUTED);
+            TextView s = Ui.num(a, "  " + sub, 13, Ui.MUTED);
             l.addView(s);
         }
         return l;

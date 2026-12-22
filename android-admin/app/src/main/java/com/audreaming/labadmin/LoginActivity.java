@@ -14,7 +14,7 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
-/** 관리자 로그인. 웹과 같은 학번·비밀번호를 쓰고, 관리자 권한이 있는 계정만 들어갈 수 있다. */
+/** 관리자 로그인. 웹과 같은 아이디·비밀번호를 쓰고, 관리자 권한이 있는 계정만 들어갈 수 있다. */
 public class LoginActivity extends Activity {
     private EditText sno, pw, server;
     private Button go;
@@ -41,12 +41,12 @@ public class LoginActivity extends Activity {
         TextView title = Ui.bold(this, "실습실 출입 관리자", 22);
         title.setGravity(Gravity.CENTER);
         Ui.add(root, title, 14);
-        TextView sub = Ui.small(this, "웹 관리자와 같은 학번·비밀번호로 로그인하세요.");
+        TextView sub = Ui.small(this, "웹 관리자와 같은 아이디·비밀번호로 로그인하세요.");
         sub.setGravity(Gravity.CENTER);
         Ui.add(root, sub, 4);
 
         LinearLayout card = Ui.card(this);
-        sno = Ui.input(this, getSharedPreferences("api", MODE_PRIVATE).getString("last_sno", ""), "학번");
+        sno = Ui.input(this, getSharedPreferences("api", MODE_PRIVATE).getString("last_sno", ""), "아이디");
         pw = Ui.input(this, "", "비밀번호");
         pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pw.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -58,7 +58,7 @@ public class LoginActivity extends Activity {
         err.setVisibility(TextView.GONE);
         go = Ui.button(this, "로그인", Ui.PRIMARY);
         go.setOnClickListener(v -> submit());
-        Ui.add(card, Ui.field(this, "학번", sno), 0);
+        Ui.add(card, Ui.field(this, "아이디", sno), 0);
         Ui.add(card, Ui.field(this, "비밀번호", pw), 12);
         Ui.add(card, Ui.field(this, "서버 주소", server), 12);
         Ui.add(card, err, 10);
@@ -70,7 +70,7 @@ public class LoginActivity extends Activity {
 
     private void submit() {
         String s = sno.getText().toString().trim(), password = pw.getText().toString();
-        if (s.isEmpty() || password.isEmpty()) { showErr("학번과 비밀번호를 입력해 주세요."); return; }
+        if (s.isEmpty() || password.isEmpty()) { showErr("아이디와 비밀번호를 입력해 주세요."); return; }
         Api api = Api.get(this);
         api.setBase(server.getText().toString().isEmpty() ? Api.DEFAULT_BASE : server.getText().toString());
         go.setEnabled(false);

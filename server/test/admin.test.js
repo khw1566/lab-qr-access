@@ -39,13 +39,15 @@ async function fixture() {
   return { db, request, key, env };
 }
 
-test('user edit persists profile, protects credentials and rejects invalid or duplicate data', async () => {
+test('user edit keeps only id and name, protects credentials and rejects invalid or duplicate data', async () => {
   const {db,request} = await fixture();
-  assert.equal((await request('/api/admin/users/2',{method:'PATCH',body:{name:' 새 이름 ',student_no:'20269999',phone:'010-1234-5678',department:'기계공학부',role:'admin'}})).status,200);
+  assert.equal((await request('/api/admin/users/2',{method:'PATCH',body:{name:' 새 이름 ',student_no:'lab9999',phone:'010-1234-5678',department:'기계공학부',role:'admin'}})).status,200);
   const u = db.prepare('SELECT * FROM users WHERE id=2').get();
-  assert.equal(u.name,'새 이름'); assert.equal(u.role,'student'); assert.equal(u.pw_hash,'hash');
-  assert.equal((await request('/api/admin/users?status=active')).users.find(x=>x.id===2).phone,'010-1234-5678');
-  for (const body of [{name:' '},{student_no:'a'},{phone:'x'.repeat(31)},{}])
+  assert.equal(u.name,'새 이름'); assert.equal(u.student_no,'lab9999'); assert.equal(u.role,'student'); assert.equal(u.pw_hash,'hash');
+  assert.equal(u.phone,null,'연락처는 저장하지 않는다'); assert.equal(u.department,null,'학부(과)는 저장하지 않는다');
+  const listed=(await request('/api/admin/users?status=active')).users.find(x=>x.id===2);
+  assert.ok(!('phone' in listed) && !('department' in listed));
+  for (const body of [{name:' '},{student_no:'a'},{phone:'010'},{}])
     assert.equal((await request('/api/admin/users/2',{method:'PATCH',body})).status,400);
   assert.equal((await request('/api/admin/users/2',{method:'PATCH',body:{student_no:'admin1'}})).status,409);
   assert.equal((await request('/api/admin/users/999',{method:'PATCH',body:{name:'없음'}})).status,404);
@@ -104,34 +106,56 @@ test('existing log room is backfilled on migration and browser script parses', (
   db.close();
 });
 
-test('rejecting a pending signup releases the student number and creates a new identity on signup', async () => {
-  const {db,request} = await fixture();
-  db.exec("UPDATE users SET status='pending' WHERE id=2; INSERT INTO settings(key,value) VALUES('require_user_approval','1')");
-  const signup={student_no:'20260001',name:'올바른 이름',password:'new-password-123',privacy_consent:true};
-  assert.equal((await request('/api/auth/register',{method:'POST',body:signup,uid:null})).status,409);
-  assert.equal((await request('/api/admin/users/2/reject',{method:'POST',uid:null})).status,401);
-  assert.equal((await request('/api/admin/users/2/reject',{method:'POST'})).released,true);
-  const result=await request('/api/auth/register',{method:'POST',body:signup,uid:null});
-  assert.equal(result.status,200); assert.equal(result.role,'student');
-  const renewed=db.prepare("SELECT * FROM users WHERE student_no='20260001'").get();
-  assert.ok(renewed.id>2); assert.equal(renewed.name,signup.name); assert.equal(renewed.status,'pending');
-  assert.equal((await request('/api/me',{uid:2})).status,401);
-  assert.equal((await request('/api/auth/register',{method:'POST',body:signup,uid:null})).status,409);
+test('online signup is closed; only the first admin can be created with the setup code', async () => {
+  const {db,request,env} = await fixture();
+  const signup={student_no:'lab0001',name:'온라인 가입',password:'new-password-123',privacy_consent:true};
+  const closed=await request('/api/auth/register',{method:'POST',body:signup,uid:null});
+  assert.equal(closed.status,403); assert.ok(closed.error.includes('수기'));
+  assert.equal(db.prepare("SELECT id FROM users WHERE student_no='lab0001'").get(),undefined);
+  env.ADMIN_SETUP_CODE='setup-code';
+  assert.equal((await request('/api/auth/register',{method:'POST',body:{...signup,setup_code:'wrong'},uid:null})).status,403);
+  assert.equal((await request('/api/auth/register',{method:'POST',body:{...signup,setup_code:'setup-code'},uid:null})).status,403,'관리자가 이미 있으면 막는다');
+  db.exec("DELETE FROM users WHERE role='admin'");
+  const first=await request('/api/auth/register',{method:'POST',body:{...signup,setup_code:'setup-code'},uid:null});
+  assert.equal(first.status,200); assert.equal(first.role,'admin');
+  const u=db.prepare("SELECT role,status,privacy_consent_version FROM users WHERE student_no='lab0001'").get();
+  assert.deepEqual({...u},{role:'admin',status:'active',privacy_consent_version:'paper'});
   db.close();
 });
 
-test('legacy pending block requests reject signup; legacy blocked entries require explicit admin release', async () => {
+test('admin registers users from paper forms without collecting personal data', async () => {
+  const {db,request} = await fixture();
+  const body={student_no:'lab0002',name:'홍길동',password:'first-password',phone:'010-1111-2222',department:'기계공학부'};
+  assert.equal((await request('/api/admin/users',{method:'POST',body:{...body,paper_consent:true},uid:2})).status,403);
+  assert.equal((await request('/api/admin/users',{method:'POST',body:{...body,paper_consent:true},uid:null})).status,401);
+  const noConsent=await request('/api/admin/users',{method:'POST',body});
+  assert.equal(noConsent.status,400); assert.ok(noConsent.error.includes('동의서'));
+  for (const bad of [{student_no:'a'},{name:' '},{password:'short'}])
+    assert.equal((await request('/api/admin/users',{method:'POST',body:{...body,...bad,paper_consent:true}})).status,400);
+  const r=await request('/api/admin/users',{method:'POST',body:{...body,paper_consent:true}});
+  assert.equal(r.status,200);
+  const u=db.prepare('SELECT * FROM users WHERE id=?').get(r.id);
+  assert.equal(u.status,'active'); assert.equal(u.role,'student'); assert.equal(u.phone,null); assert.equal(u.department,null);
+  assert.equal(u.privacy_consent_version,'paper');
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM notifications WHERE title='새 가입 신청'").get().n,0,'등록 알림에 이름·아이디를 남기지 않는다');
+  assert.equal((await request('/api/admin/users',{method:'POST',body:{...body,paper_consent:true}})).status,409);
+  assert.equal((await request('/api/auth/login',{uid:null,method:'POST',body:{student_no:'lab0002',password:'first-password'}})).status,200);
+  db.close();
+});
+
+test('legacy pending accounts are deleted on reject or block; blocked entries require explicit admin release', async () => {
   const {db,request} = await fixture();
   db.exec("UPDATE users SET status='pending' WHERE id=2");
   assert.equal((await request('/api/admin/users/2/block',{method:'POST'})).released,true);
   assert.equal(db.prepare('SELECT id FROM users WHERE id=2').get(),undefined);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM signup_rejections').get().n,0,'반려 기록을 남기지 않는다');
   db.exec("INSERT INTO users(id,student_no,name,pw_hash,pw_salt,status,created_at) VALUES(3,'20260001','기존 반려','hash','salt','blocked',3)");
-  const signup={student_no:'20260001',name:'재가입',password:'new-password-123',privacy_consent:true};
-  assert.equal((await request('/api/auth/register',{method:'POST',body:signup,uid:null})).status,409);
+  const add={student_no:'20260001',name:'재등록',password:'new-password-123',paper_consent:true};
+  assert.equal((await request('/api/admin/users',{method:'POST',body:add})).status,409);
   assert.equal((await request('/api/admin/users?status=blocked')).users[0].can_release,1);
   assert.equal((await request('/api/admin/users/3/release',{method:'POST',uid:null})).status,401);
   assert.equal((await request('/api/admin/users/3/release',{method:'POST'})).released,true);
-  assert.equal((await request('/api/auth/register',{method:'POST',body:signup,uid:null})).status,200);
+  assert.equal((await request('/api/admin/users',{method:'POST',body:add})).status,200);
   db.close();
 });
 
@@ -386,28 +410,19 @@ test('reservation and special rejection comments preserve line breaks in results
  db.close();
 });
 
-test('signup rejection comment is shown only after password verification and never reserves the student number',async()=>{
+test('login no longer reveals archived signup rejections', async () => {
  const {request,db}=await fixture();
- db.prepare("UPDATE users SET status='pending',pw_hash=? WHERE id=2").run(await hashPassword('signup-password','salt'));
- const reason='학번을 잘못 입력했습니다.\n수정해서 다시 가입해 주세요.';
- assert.equal((await request('/api/admin/users/2/reject',{method:'POST',body:{reason:'x'.repeat(201)}})).status,400);
- assert.ok(db.prepare('SELECT id FROM users WHERE id=2').get());
- assert.equal((await request('/api/admin/users/2/reject',{method:'POST',body:{reason}})).status,200);
- assert.equal(db.prepare('SELECT id FROM users WHERE id=2').get(),undefined);
- const wrong=await request('/api/auth/login',{uid:null,method:'POST',body:{student_no:'20260001',password:'wrong-password'}});
- assert.equal(wrong.status,401);assert.ok(!wrong.error.includes(reason));
- const login=await request('/api/auth/login',{uid:null,method:'POST',body:{student_no:'20260001',password:'signup-password'}});
- assert.equal(login.status,403);assert.ok(login.error.includes(reason));
- assert.equal((await request('/api/auth/register',{uid:null,method:'POST',body:{student_no:'20260001',name:'수정 가입',password:'new-password',privacy_consent:true}})).status,200);
- assert.equal(db.prepare("SELECT * FROM signup_rejections WHERE student_no='20260001'").get(),undefined);
+ db.prepare("INSERT INTO signup_rejections(student_no,pw_hash,pw_salt,reason,rejected_at) VALUES('lab0003',?,'salt','예전 멘트',?)").run(await hashPassword('old-password','salt'),Date.now());
+ const login=await request('/api/auth/login',{uid:null,method:'POST',body:{student_no:'lab0003',password:'old-password'}});
+ assert.equal(login.status,401); assert.ok(!login.error.includes('예전 멘트')); assert.ok(login.error.includes('아이디'));
  db.close();
 });
 
-test('signup rejection archive and removal roll back together and preserve accounts with history',async()=>{
+test('rejecting a pending account preserves accounts with history',async()=>{
  const {request,db}=await fixture();
  db.exec("UPDATE users SET status='pending' WHERE id=2; INSERT INTO reservations(user_id,room_id,start_at,end_at,created_at) VALUES(2,1,1,2,1)");
  assert.equal((await request('/api/admin/users/2/reject',{method:'POST',body:{reason:'반려'}})).status,409);
- assert.equal(db.prepare('SELECT COUNT(*) n FROM signup_rejections').get().n,0);assert.ok(db.prepare('SELECT id FROM users WHERE id=2').get());
+ assert.ok(db.prepare('SELECT id FROM users WHERE id=2').get());
  db.close();
 });
 
@@ -478,20 +493,29 @@ test('idle remote-open polling does not refresh web screens, a delivered command
   db.close();
 });
 
-test('signup requires privacy consent and records when it was given', async () => {
+test('reservations no longer collect phone, department or advisor signature; retired settings are ignored', async () => {
   const {db,request} = await fixture();
-  const signup={student_no:'20269999',name:'동의 확인',password:'consent-password'};
-  for (const privacy_consent of [undefined,false,'true',1]) {
-    const r=await request('/api/auth/register',{uid:null,method:'POST',body:{...signup,privacy_consent}});
-    assert.equal(r.status,400); assert.ok(r.error.includes('개인정보'));
+  db.exec("UPDATE settings SET value='1' WHERE key='weekend_open'; INSERT OR IGNORE INTO settings(key,value) VALUES('weekend_open','1')");
+  const kstMidnight = (days) => { const d=new Date(Date.now()+9*3600_000+days*86400_000); return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-9*3600_000; };
+  let r;
+  for (let day=1; day<10; day++) {
+    const start=kstMidnight(day)+10*3600_000;
+    r=await request('/api/reservations',{method:'POST',uid:2,body:{room_id:1,start_at:start,end_at:start+3600_000,purpose:'시제품 출력',printer_type:'replicator',
+      phone:'010-1234-5678',department:'기계공학부',advisor_name:'김교수',advisor_sig:'data:image/png;base64,'+'A'.repeat(300)}});
+    if (r.status===200) break;
   }
-  assert.equal(db.prepare("SELECT id FROM users WHERE student_no='20269999'").get(),undefined);
-  const before=Date.now();
-  assert.equal((await request('/api/auth/register',{uid:null,method:'POST',body:{...signup,privacy_consent:true}})).status,200);
-  const u=db.prepare("SELECT privacy_consent_at,privacy_consent_version FROM users WHERE student_no='20269999'").get();
-  assert.ok(u.privacy_consent_at>=before); assert.ok(u.privacy_consent_version);
-  const listed=(await request('/api/admin/users?status=all')).users.find((x)=>x.student_no==='20269999');
-  assert.equal(listed.privacy_consent_at,u.privacy_consent_at);
+  assert.equal(r.status,200,r.error);
+  const row=db.prepare('SELECT phone,department,advisor_name,advisor_sig FROM reservations WHERE id=?').get(r.id);
+  assert.deepEqual({...row},{phone:null,department:null,advisor_name:null,advisor_sig:null});
+  const u=db.prepare('SELECT phone,department FROM users WHERE id=2').get();
+  assert.deepEqual({...u},{phone:null,department:null});
+  const listed=(await request('/api/admin/reservations?status='+(r.status==='approved'?'approved':'pending'))).reservations[0];
+  assert.ok(listed && !('phone' in listed) && !('advisor_name' in listed) && !('has_sig' in listed));
+  assert.equal((await request('/api/admin/reservations/'+r.id+'/signature')).status,404);
+  assert.equal((await request('/api/admin/settings',{method:'PATCH',body:{registration_open:false,departments:'x',notice:'공지'}})).status,200);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM settings WHERE key IN ('registration_open','departments')").get().n,0);
+  const cfg=await request('/api/config',{uid:null});
+  assert.ok(!('departments' in cfg) && !('registration_open' in cfg));
   db.close();
 });
 
